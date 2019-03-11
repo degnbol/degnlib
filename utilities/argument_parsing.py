@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# coding=utf-8
+import argparse
+from shlex import split as shell_split
+import logging
+
+"""
+This script is for functions related to argument parsing, 
+e.g. convenience functions for arguments often used.
+"""
+
+
+def debug(parser):
+    """
+    Add a debug setting for logging level.
+    :param parser: 
+    :return: 
+    """
+    # print logging.debug level
+    parser.add_argument("-d", "--debug", action=LoggingAction, const=logging.DEBUG, help="set flag to print debug.")
+
+
+def verbose(parser):
+    """
+    Add a verbose setting to set the logging levels.
+    :param parser: parser to modify
+    :return: None
+    """
+    # print logging.info level
+    parser.add_argument("-v", "--verbose", action=LoggingAction, const=logging.INFO, help="set flag to print verbosely.")
+
+
+def silent(parser):
+    """
+    Add a silent setting.
+    :param parser: parser to modify
+    :return: None
+    """
+    # print logging.error level
+    parser.add_argument("-s", "--silent", action=LoggingAction, const=logging.ERROR, 
+                        help="set flag to run silently, i.e. reduce printing.")
+
+
+def force(parser):
+    """
+    Add a force setting. 
+    Used e.g. to overwrite or delete files.
+    :param parser: 
+    :return: 
+    """
+    if not has_argument(parser, "force"):
+        parser.add_argument("-f", "--force", action="store_true", help="set flag to force actions.")
+
+
+class LoggingAction(argparse._StoreTrueAction):
+    def __call__(self, parser, namespace, values, option_string=None):
+        # use const as the logging level, default value is False like normally in store_true
+        if self.const is not False:
+            logging.basicConfig(level=self.const)
+            # besides setting the logging level we also save a boolean variable like normally in store_true
+            self.const = True
+        super().__call__(parser, namespace, values, option_string)
+
+
+def parse_args(parser, command):
+    """
+    Parse arguments given in a string using a given parser 
+    where the arguments are split as they would have been in the unix shell.
+    :param parser: argparse.ArgumentParser
+    :param command: string
+    :return: parsed args Namespace
+    """
+    return parser.parse_args(shell_split(command))
+
+
+def has_argument(parser, dest):
+    """
+    Return whether a parser has an optional argument
+    :param parser: argparse.ArgumentParser
+    :param dest: string dest name of the argument
+    :return: bool
+    """
+    # it seems it works for both _positionals and _optionals
+    return dest in [arg.dest for arg in parser._positionals._actions]
