@@ -4,7 +4,7 @@ import os
 import argparse
 from pathlib import Path
 import time
-from degnutils import input_output as io, argument_parsing as argue, path_utils as pa, string_utils as st
+from degnutil import input_output as io, argument_parsing as argue, path_util as pa, string_util as st
 
 
 # constants
