@@ -133,7 +133,7 @@ def submit(path):
 
 def main(args):
     qsub_path, out_path, err_path = get_submission_paths(args.workdir, args.name)
-    qsub_string = get_qsub(**vars(args))
+    qsub_string = get_qsub(**vars(args), account=account)
     io.log.info("write qsub {}".format(qsub_path))
     Path(qsub_path).write_text(qsub_string)
     io.log.info("submit qsub")
