@@ -3,6 +3,7 @@
 import argparse
 from shlex import split as shell_split
 import logging
+from utilities import input_output as io
 
 """
 This script is for functions related to argument parsing, 
@@ -52,12 +53,15 @@ def force(parser):
         parser.add_argument("-f", "--force", action="store_true", help="set flag to force actions.")
 
 
-class LoggingAction(argparse._StoreTrueAction):
+class LoggingAction(argparse._StoreConstAction):
+    def __init__(self, option_strings, dest, const, default=False, required=False, help=None):
+        super().__init__(option_strings=option_strings, dest=dest, const=const, default=default, required=required, help=help)
+        
     def __call__(self, parser, namespace, values, option_string=None):
-        # use const as the logging level, default value is False like normally in store_true
+        # use const as the logging level, default value is False like in store_true
         if self.const is not False:
-            logging.basicConfig(level=self.const)
-            # besides setting the logging level we also save a boolean variable like normally in store_true
+            io.log.setLevel(self.const)
+            # besides setting the logging level we also save a boolean variable like in store_true
             self.const = True
         super().__call__(parser, namespace, values, option_string)
 
@@ -82,3 +86,11 @@ def has_argument(parser, dest):
     """
     # it seems it works for both _positionals and _optionals
     return dest in [arg.dest for arg in parser._positionals._actions]
+
+
+def delimiter(parser):
+    parser.add_argument("-sep", "--sep", default=" ", 
+                        help="Delimiter character to separate values in file.")
+
+
+

@@ -110,7 +110,7 @@ class Edit:
             outfile.write(line)
     """
     def __init__(self, path):
-        self.path = path
+        path = str(path)
         
         # move to backup
         try: os.rename(path, path + ".bak")
@@ -118,8 +118,8 @@ class Edit:
             if not os.path.isfile(path + ".bak"):
                 raise FileNotFoundError("Cannot find file: " + path)
             # otherwise there is a backup present so we use that for reading still
-        self.infile = open(self.path + ".bak", 'r')
-        self.outfile = open(self.path, 'w')
+        self.infile = open(path + ".bak", 'r')
+        self.outfile = open(path, 'w')
     
     def __enter__(self):
         """
