@@ -51,6 +51,16 @@ def seconds_to_string(seconds):
     return str(timedelta(seconds=round(seconds)))
 
 
+def time_to_string(**kwargs):
+    """
+    Get time formatted from kwargs looking for a seconds, minutes and hours entry.
+    It is flexible enough that there can be other keys present and all keys are optional.
+    :param kwargs: keywords given maybe including time keywords
+    :return: string describing delta time
+    """
+    return str(timedelta(**{k: kwargs.get(k, 0) for k in ["seconds", "minutes", "hours"]}))
+    
+
 def join(a, sep):
     """
     Like builtin join, but also allows numbers

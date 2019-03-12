@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # coding=utf-8
-import sys
+import sys, os
 import time
+import re
 import subprocess
 import shutil
 import logging
@@ -87,3 +88,52 @@ def get_terminal_width():
     """
     return shutil.get_terminal_size((80, 20))[0]
 
+
+def get_memory_use():
+    """
+    Get memory use for this process.
+    :return: memory use in GB.
+    """
+    import psutil
+    memory_in_bytes = psutil.Process(os.getpid()).memory_info().rss
+    return round(memory_in_bytes * 1e-9, 3)
+
+
+def get_nproc(fallback=None):
+    """
+    Get number of processors available by checking for it in various ways. 
+    :param fallback: if it cannot be detected fallback to this value
+    :return: number of processors available
+    """
+    try: return int(os.environ['NPROC'])
+    except KeyError:
+        nproc = get_nproc_from_nodefile()
+        if nproc: return nproc
+        nproc = get_CPUs_allowed()
+        if nproc: return nproc
+        return fallback
+
+
+def get_CPUs_allowed():
+    """
+    Try to retrieve the number of available CPU cores by reading a status file for the current process.
+    If it fails to find this info, the value None is returned.
+    :return: 
+    """
+    try:
+        m = re.search(r'(?m)^Cpus_allowed:\s*(.*)$', open('/proc/self/status').read())
+        if m:
+            res = bin(int(m.group(1).replace(',', ''), 16)).count('1')
+            if res > 0: return res
+    except IOError: return None
+
+
+def get_nproc_from_nodefile():
+    """
+    Try to get number of avaible processors from PBS_NODEFILE. 
+    This variable will be unset if we are in the login node, so this will return None in that case.
+    :return: 
+    """
+    bash_cmd = 'if [ ! -z $PBS_NODEFILE ]; then wc -l < $PBS_NODEFILE; fi'
+    try: return int(os.popen(bash_cmd).read())
+    except ValueError: return

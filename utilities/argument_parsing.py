@@ -42,15 +42,17 @@ def silent(parser):
                         help="set flag to run silently, i.e. reduce printing.")
 
 
-def force(parser):
+def force(parser, help=None):
     """
     Add a force setting. 
     Used e.g. to overwrite or delete files.
-    :param parser: 
+    :param parser: argparse.ArgumentParser
+    :param help: string help text, ignore for default text
     :return: 
     """
+    if not help: help = "set flag to force actions."
     if not has_argument(parser, "force"):
-        parser.add_argument("-f", "--force", action="store_true", help="set flag to force actions.")
+        parser.add_argument("-f", "--force", action="store_true", help=help)
 
 
 class LoggingAction(argparse._StoreConstAction):
@@ -93,4 +95,19 @@ def delimiter(parser):
                         help="Delimiter character to separate values in file.")
 
 
+def nproc(parser, default=None):
+    """
+    Add argument for number of processes.
+    If default is not set, it is detected to be the available amount on current running process.
+    :param parser: argument parser to add this argument term to.
+    :param default: set this to e.g. 1 to not find default value from current running process.
+    :return:
+    """
+    help = "Number of processors to use."
+    if default:
+        help += " Default set to {}".format(default)
+    else:
+        default = io.get_nproc(1)
+        help += " Default detected. Currently {}".format(default)
+    parser.add_argument("-np", "--nproc", type=int, default=default, help=help)
 
