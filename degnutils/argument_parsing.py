@@ -3,7 +3,7 @@
 import argparse
 from shlex import split as shell_split
 import logging
-from ..utilities import input_output as io
+import degnlib.degnutils.input_output as io
 
 """
 This script is for functions related to argument parsing, 
@@ -108,6 +108,6 @@ def nproc(parser, default=None):
         help += " Default set to {}".format(default)
     else:
         default = io.get_nproc(1)
-        help += " Default detected. Currently {}".format(default)
+        help += " Default detected. Currently {}.".format(default)
     parser.add_argument("-np", "--nproc", type=int, default=default, help=help)
 

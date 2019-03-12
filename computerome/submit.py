@@ -4,7 +4,7 @@ import os
 import argparse
 from pathlib import Path
 import time
-from degnlib.utilities import input_output as io, argument_parsing as argue, path_utils as pa, string_utils as st
+from degnutils import input_output as io, argument_parsing as argue, path_utils as pa, string_utils as st
 
 
 # constants
@@ -131,19 +131,14 @@ def submit(path):
     os.chdir(original_dir)
 
 
-def main(args):
+def main():
+    args = get_args()
+    io.log.info("args:", args)
     qsub_path, out_path, err_path = get_submission_paths(args.workdir, args.name)
     qsub_string = get_qsub(**vars(args), account=account)
     io.log.info("write qsub {}".format(qsub_path))
     Path(qsub_path).write_text(qsub_string)
     io.log.info("submit qsub")
     submit(qsub_path)
-
-
-if __name__ == "__main__":
-    parsed_args = get_args()
-    io.log.info("args:", parsed_args)
-    main(parsed_args)
     io.log.info("submitted")
-
 

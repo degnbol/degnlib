@@ -6,8 +6,8 @@ import re
 import subprocess
 import shutil
 import logging
-from ..utilities import string_utils as st
-from ..utilities.get_key import getch
+import degnlib.degnutils.string_utils as st
+from degnlib.degnutils.get_key import getch
 
 """
 This script is for IO related functions that are not specifically reading or writing files. 
