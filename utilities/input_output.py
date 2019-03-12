@@ -5,8 +5,8 @@ import time
 import subprocess
 import shutil
 import logging
-from utilities import string_utils as st
-from utilities.get_key import getch
+from degnlib.utilities import string_utils as st
+from degnlib.utilities.get_key import getch
 
 """
 This script is for IO related functions that are not specifically reading or writing files. 

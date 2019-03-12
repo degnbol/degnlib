@@ -3,7 +3,7 @@
 import argparse
 from shlex import split as shell_split
 import logging
-from utilities import input_output as io
+from degnlib.utilities import input_output as io
 
 """
 This script is for functions related to argument parsing, 
