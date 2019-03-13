@@ -68,42 +68,24 @@ def increment_name(workdir, name=""):
     return Path(paths[0]).stem[len("sub_"):]
 
 
-qsub_format = \
-'#!/bin/sh \
-### Note: No commands may be executed until after the #PBS lines \
-### Account information \
-#PBS -W group_list={account} -A {account} \
-### Job name \
-#PBS -N {name} \
-### Output files \
-#PBS -e {workdir}/sub_{name}.err \
-#PBS -o {workdir}/sub_{name}.out \
-### Email: no (n) \
-#PBS -M n \
-### Make the job rerunable (y) \
-#PBS -r y \
-### Number of nodes \
-#PBS -l nodes=1:ppn={nproc}:thinnode \
-#PBS -l walltime={walltime} \
-#PBS -l mem={memory}gb \
-echo This is the STDOUT stream from a PBS Torque submission script. \
-# Go to the directory from where the job was submitted (initial directory is $HOME) \
-echo Working directory is $PBS_O_WORKDIR \
-cd $PBS_O_WORKDIR \
-# Get number of processors \
-export NPROC={nproc} \
-echo "This job has allocated $NPROC nodes" \
-echo "Started at `date`" \
-# Load user Bash settings: \
-source ~/.bash_profile \
-echo "Now the user defined script is run. After the ---- line, the STDOUT stream from the script is pasted. \
-echo "-----------------------------------------------------------------------------------------------------" \
- \
-{command} \
- \
-sleep 5 \
-exit 0 \
-'.format
+qsub_lines = [
+    '#!/bin/sh',
+    '#PBS -W group_list={account} -A {account}',
+    '#PBS -N {name}',
+    '#PBS -e {workdir}/sub_{name}.err',
+    '#PBS -o {workdir}/sub_{name}.out',
+    '#PBS -M n',
+    '#PBS -r y',
+    '#PBS -l nodes=1:ppn={nproc}',
+    '#PBS -l mem={memory}gb',
+    '#PBS -l walltime={walltime}',
+    'echo "Working directory is $PBS_O_WORKDIR"',
+    'cd $PBS_O_WORKDIR',
+    'export NPROCS=`wc -l < $PBS_NODEFILE`',
+    'echo "This job has allocated $NPROC nodes"',
+    'echo "Started on `date`"',
+    'source ~/.bash_profile',
+    '{command}']
 
 
 def get_qsub(**kwargs):
@@ -115,7 +97,7 @@ def get_qsub(**kwargs):
     if "walltime" not in kwargs: kwargs["walltime"] = st.time_to_string(**kwargs)
     # format works with Path
     kwargs["workdir"] = Path(kwargs["workdir"]).absolute() if "workdir" in kwargs else Path.cwd()
-    return qsub_format(**kwargs)
+    return "\n".join(qsub_lines).format(**kwargs)
 
 
 def submit(path):
