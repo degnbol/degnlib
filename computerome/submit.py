@@ -81,7 +81,7 @@ qsub_lines = [
     '#PBS -l walltime={walltime}',
     'echo "Working directory is $PBS_O_WORKDIR"',
     'cd $PBS_O_WORKDIR',
-    'export NPROCS=`wc -l < $PBS_NODEFILE`',
+    'export NPROC=`wc -l < $PBS_NODEFILE`',
     'echo "This job has allocated $NPROC nodes"',
     'echo "Started on `date`"',
     'source ~/.bash_profile',
