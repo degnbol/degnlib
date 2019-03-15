@@ -31,15 +31,15 @@ def verbose(parser):
     parser.add_argument("-v", "--verbose", action=LoggingAction, const=logging.INFO, help="set flag to print verbosely.")
 
 
-def silent(parser):
+def quiet(parser):
     """
-    Add a silent setting.
+    Add a quiet setting.
     :param parser: parser to modify
     :return: None
     """
     # print logging.error level
-    parser.add_argument("-s", "--silent", action=LoggingAction, const=logging.ERROR, 
-                        help="set flag to run silently, i.e. reduce printing.")
+    parser.add_argument("-q", "--quiet", action=LoggingAction, const=logging.ERROR, 
+                        help="set flag to run quietly, i.e. reduce printing.")
 
 
 def force(parser, help=None):
