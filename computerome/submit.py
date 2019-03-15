@@ -23,7 +23,7 @@ def get_parser():
                         help="The submission files are saved here. Relative paths in command is relative to this. "
                              "Default is current directory.")
     argue.force(parser, help="By default file names are incremented, set this to overwrite.")
-    argue.silent(parser)
+    argue.quiet(parser)
     argue.verbose(parser)
     argue.nproc(parser)
     return parser
