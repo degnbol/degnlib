@@ -27,7 +27,8 @@ def process(command, timeout=None, max_tries=10):
     """
     for i_try in range(max_tries):
         time_begin = time.time()
-        proc = subprocess.Popen(["/bin/bash", "-i", "-c", command])
+        # run without interactive, so .bashrc defined things are not available
+        proc = subprocess.Popen(["/bin/bash", "-c", command])
         # wait for subprocess to end
         try:
             results = proc.communicate(timeout=timeout)
