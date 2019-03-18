@@ -32,14 +32,14 @@ def process(command, timeout=None, max_tries=10):
         try:
             results = proc.communicate(timeout=timeout)
             time_end = time.time()
-            logging.info("Process succeeded in", time_end - time_begin)
+            logging.info("Process succeeded in {:.1f}".format(time_end - time_begin))
             return results
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.communicate()
             time_end = time.time()
-            logging.warning("Subprocess attempt %d timed out after %.1f" % (i_try, time_end - time_begin))
-    logging.error("Max number of tries (%d) for subprocess exceeded.\n" % max_tries)
+            logging.warning("Subprocess attempt {:d} timed out after {:.1f}".format(i_try, time_end - time_begin))
+    logging.error("Max number of tries ({:d}) for subprocess exceeded".format(max_tries))
     raise subprocess.TimeoutExpired(command, timeout)
 
 
