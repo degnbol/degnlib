@@ -18,7 +18,6 @@ def set_upper(s):
     return set(v.upper() for v in s)
 
 
-
 def unjag_list(l):
     """
     Unjag a list
@@ -31,4 +30,11 @@ def unjag_list(l):
             out += unjag_list(v)
         else: out.append(v)
     return out
+
+
+def is_iterable(c):
+    try: iter(c)
+    except TypeError: return False
+    return True
+
 

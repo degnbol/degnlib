@@ -90,6 +90,16 @@ def get_terminal_width():
     return shutil.get_terminal_size((80, 20))[0]
 
 
+def get_terminal_height():
+    """
+    Get the number of characters that makes up the width of the terminal.
+    Defaults to 80.
+    :return: int terminal width
+    """
+    return shutil.get_terminal_size((80, 20))[1]
+
+
+
 def get_memory_use():
     """
     Get memory use for this process.
@@ -138,3 +148,4 @@ def get_nproc_from_nodefile():
     bash_cmd = 'if [ ! -z $PBS_NODEFILE ]; then wc -l < $PBS_NODEFILE; fi'
     try: return int(os.popen(bash_cmd).read())
     except ValueError: return
+
