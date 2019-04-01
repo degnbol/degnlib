@@ -3,7 +3,7 @@ import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from degnlib import string_util as st
+from degnutil import string_util as st
 
 """
 This script is for reading and writing to files. 
