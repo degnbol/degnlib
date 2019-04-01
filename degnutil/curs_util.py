@@ -260,7 +260,7 @@ class View:
     def clip_x(self, x):
         # we cannot move x away from 0 if the content does not extent beyond the visible area
         if self.width < get_width(): return 0
-        return ma.clip(x, 0, self.width) #  - get_width()
+        return ma.clip(x, 0, self.width - get_width())
     
     
     def clip_y(self, y):
@@ -295,6 +295,9 @@ class ViewTable(View):
     A simple screen object to display a table file.
     Can be extended for more specialized pagers.
     """
+    
+    space = 1
+    
     def __init__(self, content, cell_width):
         if isinstance(cell_width, list): self.cell_widths = cell_width
         else:
@@ -306,7 +309,7 @@ class ViewTable(View):
     
     
     def draw(self):
-        self.add_func(self.win, self.content, self.cell_widths, self.x, self.y)
+        self.add_func(self.win, self.content, self.cell_widths, self.x, self.y, space=self.space)
 
     
     def _get_height(self):
@@ -314,6 +317,6 @@ class ViewTable(View):
     
     
     def _get_width(self):
-        return sum(self.cell_widths)
+        return sum(self.cell_widths) + self.space * (len(self.cell_widths) - 1)
     
     
