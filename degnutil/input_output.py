@@ -149,3 +149,11 @@ def get_nproc_from_nodefile():
     try: return int(os.popen(bash_cmd).read())
     except ValueError: return
 
+
+def remove_stdout():
+    """
+    Redirect stdout to /dev/null
+    :return: 
+    """
+    sys.stdout = open(os.devnull, 'w')
+

@@ -5,8 +5,7 @@ import curses
 import atexit
 import time
 from pynput import keyboard, mouse
-
-from degnutil import math_util as ma
+from degnutil import math_util as ma, input_output as io
 
 """
 This script is for curses utilities so things to with drawing a screen with paging functionality and so on.
@@ -24,6 +23,7 @@ def window():
     curses.cbreak()
     win.keypad(True)
     win.erase()
+    io.remove_stdout()
     
     @atexit.register
     def end(): end_window(win)
@@ -33,12 +33,12 @@ def window():
 
 def end_window(win):
     """Remove screen instance and reset terminal to how it was before. """
-    win.keypad(False)  # keypad before init
-    curses.initscr()  # init before nocbreak
-    curses.nocbreak()  # nocbreak before flushinp
-    curses.flushinp()  # flushinp before endwin
-    curses.endwin()  # endwin before echo
-    curses.echo()  # echo before flush
+    win.keypad(False)
+    curses.initscr()
+    curses.nocbreak()
+    curses.flushinp()
+    curses.endwin()
+    curses.echo()
     sys.stdout.flush()
 
 
@@ -260,7 +260,7 @@ class View:
     def clip_x(self, x):
         # we cannot move x away from 0 if the content does not extent beyond the visible area
         if self.width < get_width(): return 0
-        return ma.clip(x, 0, self.width - get_width())
+        return ma.clip(x, 0, self.width) #  - get_width()
     
     
     def clip_y(self, y):
