@@ -85,16 +85,13 @@ def table_has_index(path, sep):
     :return: bool
     """
     handle = Path(path).open()
-    # check if first cell is empty
     line = next(handle).split(sep)
-    if st.is_empty(line[0]): return False
+    # check if first cell of file is empty, it is empty if there is an index
+    if not st.is_empty(line[0]): return False
     for line in handle:
-        # check if first cell of other lines are empty
+        # check if first cell of other lines are empty, 
+        # it would not be a complete index if they are
         if not line[0]: return False
-        # check if first cell of other lines are strings
-        try: int(line[0])
-        except ValueError: pass
-        else: return False
     return True
     
 

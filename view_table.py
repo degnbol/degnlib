@@ -17,12 +17,21 @@ def get_args():
     return get_parser().parse_args()
 
 
+def max_cell_widths(table):
+    """
+    Get maximum cell widths based on index and column names for pandas and max across all values for numpy array.
+    :param table: 
+    :return: 
+    """
+    try: return [max(len(idx) for idx in table.index)] + [len(c) for c in table.columns]
+    except AttributeError: return [max(len(str(v)) for v in table[:,c]) for c in range(table.shape[1])]
+
+
 def main(args):
     table = rw.read_array(args.path)
-    view = curs.ViewTable(table, 10)
+    view = curs.ViewTable(table, max_cell_widths(table))
     view.render()
-    curs.end_screen()
-    
+    del view
 
 
 if __name__ == '__main__':

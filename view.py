@@ -19,7 +19,7 @@ def get_args():
 def main(args):
     view = curs.View(Path(args.path).open().readlines())
     view.render()
-    curs.end_screen()
+    curs.end_window()
 
 
 if __name__ == '__main__':

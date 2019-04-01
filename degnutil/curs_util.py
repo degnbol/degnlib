@@ -13,33 +13,33 @@ This script is for curses utilities so things to with drawing a screen with pagi
 """
 
 
-def screen():
+def window():
     """
     Create a new screen for printing.
     This also registers to end screen when closing application.
-    :return: screen instance
+    :return: window instance
     """
-    scr = curses.initscr()
+    win = curses.initscr()
     curses.noecho()
     curses.cbreak()
-    scr.keypad(1)
-    scr.erase()
+    win.keypad(True)
+    win.erase()
     
     @atexit.register
-    def end(): end_screen()
+    def end(): end_window(win)
     
-    return scr
+    return win
 
 
-def end_screen():
+def end_window(win):
     """Remove screen instance and reset terminal to how it was before. """
-    curses.flushinp()
+    win.keypad(False)  # keypad before init
+    curses.initscr()  # init before nocbreak
+    curses.nocbreak()  # nocbreak before flushinp
+    curses.flushinp()  # flushinp before endwin
+    curses.endwin()  # endwin before echo
+    curses.echo()  # echo before flush
     sys.stdout.flush()
-    curses.initscr()
-    curses.nocbreak()
-    curses.echo()
-    curses.endwin()
-    pass
 
 
 def get_width():
@@ -62,11 +62,11 @@ def leftright(key):
     return 0
 
 
-def add_string(screen, string, x=0, y=0, screen_x=0, screen_y=0, attr=None):
+def add_string(win, string, x=0, y=0, screen_x=0, screen_y=0, attr=None):
     """
     Add a string to be drawn to a screen. 
     Gets limited horizontally to fit in screen.
-    :param screen: screen to draw to.
+    :param win: screen to draw to.
     :param string: string to draw.
     :param x: character position to draw at.
     :param y: line to draw on.
@@ -87,23 +87,23 @@ def add_string(screen, string, x=0, y=0, screen_x=0, screen_y=0, attr=None):
         x = 0
     
     try:
-        if attr is None: screen.addstr(y, x, string)
-        else: screen.addstr(y, x, string, attr)
+        if attr is None: win.addstr(y, x, string)
+        else: win.addstr(y, x, string, attr)
     # curses raises except when drawing to lower right corner but only after drawing to it
     except curses.error: pass
 
 
-def add_lines(screen, lines, screen_x=0, screen_y=0):
+def add_lines(win, lines, screen_x=0, screen_y=0):
     """
     Add lines to be drawn. Run screen.erase() before and screen.refresh() after.
-    :param screen: screen object the lines are added to.
+    :param win: screen object the lines are added to.
     :param lines: list of strings to add in the order given. Clipped at the length of the screen.
     :param screen_x: starting column to draw aka. what is the x of the screen view into the file.
     :param screen_y: starting row to draw aka. what is the y of the screen view into the file.
     :return: None
     """
     for i, line in enumerate(lines[screen_y:screen_y + get_height()]):
-        add_string(screen, line, y=i, screen_x=screen_x)
+        add_string(win, line, y=i, screen_x=screen_x)
 
 
 def _str(val, **kwargs):
@@ -114,10 +114,10 @@ def _str(val, **kwargs):
     return str(val)
 
 
-def add_array(screen, array, cell_widths, screen_x=0, screen_y=0, formatter=_str, space=1):
+def add_array(win, array, cell_widths, screen_x=0, screen_y=0, formatter=_str, space=1):
     """
     Add a subsection of a table to screen drawing.
-    :param screen: screen object to add table section to.
+    :param win: screen object to add table section to.
     :param array: numpy array to add a subsection of or the whole thing if there's room.
     :param cell_widths: list of int widths for each column.
     :param screen_x: int x of top left character to draw aka. position of screen view into file
@@ -135,16 +135,16 @@ def add_array(screen, array, cell_widths, screen_x=0, screen_y=0, formatter=_str
         if x + w > screen_x:
             # draw a column
             for r in range(screen_y, min(array.shape[0], screen_y + get_height())):
-                add_string(screen, formatter(array[r, c])[:w], x, r, screen_x, screen_y)
+                add_string(win, formatter(array[r, c])[:w], x, r, screen_x, screen_y)
         
         # move x to next column start
         x += w + space
 
  
-def add_table(screen, table, cell_widths, screen_x=0, screen_y=0, formatter=_str, space=1):
+def add_table(win, table, cell_widths, screen_x=0, screen_y=0, formatter=_str, space=1):
     """
     Add a subsection of a table to screen drawing.
-    :param screen: screen object to add table section to.
+    :param win: screen object to add table section to.
     :param table: pandas dataframe to add a subsection of or the whole thing if there's room.
     :param cell_widths: int cell width, or list of widths for each column.
     :param screen_x: the row index of the top left character visible.
@@ -158,32 +158,34 @@ def add_table(screen, table, cell_widths, screen_x=0, screen_y=0, formatter=_str
     for c in range(0, table.shape[1]):
         if x > screen_x + get_width(): break
 
-        w = cell_widths[c]
+        # make room for the index width
+        w = cell_widths[c + 1]
         # only print column (or part of column) if its visible
         if x + w > screen_x:
 
             # draw a column name
-            add_string(screen, formatter(table.columns[c])[:w], x=x, screen_x=screen_x, attr=curses.A_BOLD)
+            add_string(win, formatter(table.columns[c])[:w], x=x, screen_x=screen_x, attr=curses.A_BOLD)
             
             # draw a column
             for r in range(screen_y, min(table.shape[0], screen_y + get_height() - 1)):
-                add_string(screen, formatter(table.iloc[r, c])[:w], x, r+1, screen_x, screen_y)
+                add_string(win, formatter(table.iloc[r, c])[:w], x, r + 1, screen_x, screen_y)
 
         # move x to next column start
         x += w + space
 
     # make sure index column is clear
     for r in range(0, get_height()):
-        add_string(screen, " " * index_w, y=r)
+        add_string(win, " " * index_w, y=r)
 
     # draw table index
     # row has to be set to allow for extra space above index
     for r in range(screen_y, min(table.shape[0], screen_y + get_height() - 1)):
-        add_string(screen, formatter(table.index[r])[:index_w], y=r+1, screen_y=screen_y, attr=curses.A_BOLD)
+        add_string(win, formatter(table.index[r])[:index_w], y=r + 1, screen_y=screen_y, attr=curses.A_BOLD)
 
 
 def is_pandas(a):
     return hasattr(a, "index")
+
 
 
 class View:
@@ -195,7 +197,7 @@ class View:
     delta_time = 1./60.
     
     def __init__(self, content):
-        self.screen = screen()
+        self.win = window()
         self.dirty = True
         self.content = content
         # position of upper left corner of screen view into file
@@ -205,12 +207,12 @@ class View:
     
 
     def __del__(self):
-        end_screen()
+        end_window(self.win)
 
     
     def draw(self):
         """Add text to screen object for drawing. """
-        add_lines(self.screen, self.content, self.x, self.y)
+        add_lines(self.win, self.content, self.x, self.y)
 
     
     def on_scroll(self, x, y, dx, dy):
@@ -249,9 +251,9 @@ class View:
                 # important: set dirty false before draw call 
                 # so in case we update x and y while drawing it will still be dirty
                 self.dirty = False
-                self.screen.erase()
+                self.win.erase()
                 self.draw()
-                self.screen.refresh()
+                self.win.refresh()
             time.sleep(self.delta_time)
     
     
@@ -304,7 +306,7 @@ class ViewTable(View):
     
     
     def draw(self):
-        self.add_func(self.screen, self.content, self.cell_widths, self.x, self.y)
+        self.add_func(self.win, self.content, self.cell_widths, self.x, self.y)
 
     
     def _get_height(self):
