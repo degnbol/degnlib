@@ -3,6 +3,7 @@ import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
+from degnlib import string_util as st
 
 """
 This script is for reading and writing to files. 
@@ -86,7 +87,7 @@ def table_has_index(path, sep):
     handle = Path(path).open()
     # check if first cell is empty
     line = next(handle).split(sep)
-    if line[0]: return False
+    if st.is_empty(line[0]): return False
     for line in handle:
         # check if first cell of other lines are empty
         if not line[0]: return False

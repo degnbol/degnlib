@@ -6,7 +6,7 @@ import re
 import subprocess
 import shutil
 import logging
-import degnutil.string_util as st
+from degnutil import string_util as st
 from degnutil.get_key import getch
 
 """

@@ -71,4 +71,11 @@ def join(a, sep):
     return sep.join([str(v) for v in a])
 
 
+def is_empty(s):
+    """
+    Test if string is empty, or is describing an empty string itself.
+    :param s: string
+    :return: bool
+    """
+    return s in ['', '""', "''"]
 
