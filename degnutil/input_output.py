@@ -14,7 +14,7 @@ This script is for IO related functions that are not specifically reading or wri
 It is not meant to be run on its own, but rather support other scripts.
 """
 
-logging.basicConfig(format="%(message)s")
+logging.basicConfig(format="%(message)s", level=logging.INFO)
 log = logging.getLogger()
 
 def process(command, timeout=None, max_tries=10):

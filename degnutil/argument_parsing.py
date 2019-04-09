@@ -11,16 +11,6 @@ e.g. convenience functions for arguments often used.
 """
 
 
-def debug(parser):
-    """
-    Add a debug setting for logging level.
-    :param parser: 
-    :return: 
-    """
-    # print logging.debug level
-    parser.add_argument("-d", "--debug", action=LoggingAction, const=logging.DEBUG, help="set flag to print debug.")
-
-
 def verbose(parser):
     """
     Add a verbose setting to set the logging levels.
@@ -28,7 +18,7 @@ def verbose(parser):
     :return: None
     """
     # print logging.info level
-    parser.add_argument("-v", "--verbose", action=LoggingAction, const=logging.INFO, help="set flag to print verbosely.")
+    parser.add_argument("-v", "--verbose", action=LoggingAction, const=logging.DEBUG, help="set flag to print verbosely.")
 
 
 def quiet(parser):
