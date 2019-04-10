@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from net_utils import string_utils as st
+from degnlib.degnutil import string_util as st
 
 """
 This script is for testing if string functions are working.
