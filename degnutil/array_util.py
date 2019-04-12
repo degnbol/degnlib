@@ -495,7 +495,7 @@ def correlation(arr):
     :param arr: 
     :return: 
     """
-    cor = np.corrcoef(arr).astype(th.config.floatX)
+    cor = np.corrcoef(arr).astype('float32')
     return symmetric(cor)
 
 
@@ -509,7 +509,7 @@ def precision(arr):
     Each row is a variable, each column is observations across variables.
     :return: estimated precision matrix. 
     """
-    return symmetric(npinv(correlation(arr)))
+    return npinv(covariance(arr))
 
 
 def partial_correlation(arr):
@@ -519,11 +519,33 @@ def partial_correlation(arr):
     Each row is a variable, each column is observations across variables.
     :return: estimated partial correlation matrix. 
     """
-    r_ij = precision(arr)
-    r_ii = r_jj = np.diag(r_ij)
-    pcor = -r_ij / np.sqrt(np.outer(r_ii, r_jj))
+    return _partial_correlation(covariance(arr))
+    
+
+def _partial_correlation(cov):
+    """
+    Get the estimated partial correlation matrix given covariance.
+    :param cov: covariance square matrix. 
+    :return: estimated partial correlation matrix. 
+    """
+    prec = npinv(cov)
+    prec_ii = prec_jj = np.diag(prec)
+    # following formula is meaningless for the diagonal
+    pcor = -prec / np.sqrt(np.outer(prec_ii, prec_jj))
     np.fill_diagonal(pcor, 1)
     return pcor
+
+
+def partial_correlation_1st(rAB, rAC, rBC):
+    """
+    1st order partial correlation. 
+    There is a difference of sign between this and the matrix method for some reason.
+    :param rAB: correlation
+    :param rAC: correlation
+    :param rBC: correlation
+    :return: rAB.C correlation
+    """
+    return (rAB - rAC*rBC) / np.sqrt((1 - rAC**2) * (1 - rBC**2))
 
 
 def symmetric(arr):
@@ -535,5 +557,21 @@ def symmetric(arr):
     return (arr + arr.T) / 2
 
 
+def random_mask(maximum, shape):
+    """
+    Create a 2d array of randomly distributed 1s and 0s 
+    where each column has between 1 and "maximum" number of 1s.
+    :param maximum: int maximum number of 1s in any given column
+    :param shape: shape of array
+    :return: 2d numpy array
+    """
+    arr = np.zeros(shape)
+    ns = np.random.randint(1, maximum + 1, shape[1])
+    for i, n in enumerate(ns):
+        arr[:n,i] = 1
+        np.random.shuffle(arr[:,i])
+    return arr
+        
+        
 
 
