@@ -142,3 +142,9 @@ def michaelis_menten(arr, K_M=0.5):
     return (arr / (K_M + arr)).sum()
 
 
+def relu(v, offset=0):
+    return T.nnet.relu(v - offset)
+
+
+
+

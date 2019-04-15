@@ -29,6 +29,11 @@ array07 = np.asarray([[3,1,1,0],
                       [1,3,0,1],
                       [1,0,2,0],
                       [0,1,0,2]])
+array08 = np.asarray([[1., 2, 3],
+                      [4, 5, 6],
+                      [7, 8, 9]])
+array09 = np.asarray([[0.5, 0.1, 0.9],
+                      [4.2, 8., -9.1]])
 array00p = pd.DataFrame(array00)
 array01p = pd.DataFrame(array01)
 array02p = pd.DataFrame(array02)
@@ -160,5 +165,20 @@ def test_partial_correlation05():
             [-0.1754116, 0.4385290, 0.07692308, 1.00000000]]
     
     assert np.allclose(ar._partial_correlation(array07), pcor)
+
+
+def test_fill_except_diag():
+    a = array08.copy()
+    ar.fill_except_diag(a, 3)
+    assert np.all(a == np.asarray([[1, 3, 3],
+                                   [3, 5, 3],
+                                   [3, 3, 9]]))
+    a = array08.copy()
+    ar.fill_except_diag(a, array09)
+    assert np.all(a == np.asarray([[1, 0.1, 0.9],
+                                   [0.5, 5, -9.1],
+                                   [4.2, 8., 9]]))
+
+
 
 

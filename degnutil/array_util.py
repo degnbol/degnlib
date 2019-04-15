@@ -557,20 +557,43 @@ def symmetric(arr):
     return (arr + arr.T) / 2
 
 
-def random_mask(maximum, shape):
+def fill_except_diag(a, fill):
+    """
+    Fill entries in an array that is not in the diagonal.
+    :param a: array to insert values in.
+    :param fill: scalar or array to insert.
+    :return: array with filled entries for chaining.
+    """
+    # first assume matrix
+    try: fill = fill.T.flat
+    # otherwise it's a scalar
+    except AttributeError: pass
+    a.T[~np.eye(a.shape[1], dtype=bool)] = fill
+    return a
+
+
+def random_mask(maximum, shape, empty_diag=False):
     """
     Create a 2d array of randomly distributed 1s and 0s 
     where each column has between 1 and "maximum" number of 1s.
     :param maximum: int maximum number of 1s in any given column
     :param shape: shape of array
+    :param empty_diag: make sure the diagonal is left out and is empty
     :return: 2d numpy array
     """
-    arr = np.zeros(shape)
-    ns = np.random.randint(1, maximum + 1, shape[1])
-    for i, n in enumerate(ns):
-        arr[:n,i] = 1
-        np.random.shuffle(arr[:,i])
-    return arr
+    def _random_mask(maximum, shape):
+        arr = np.zeros(shape)
+        ns = np.random.randint(1, maximum + 1, shape[1])
+        for i, n in enumerate(ns):
+            arr[:n,i] = 1
+            np.random.shuffle(arr[:,i])
+        return arr
+    
+    if not empty_diag: return _random_mask(maximum, shape)
+    # leave out diagonal from design
+    fill = _random_mask(maximum, (shape[0]-1, shape[1]))
+    # add empty diagonal elements
+    return fill_except_diag(np.zeros(shape), fill)
         
         
 

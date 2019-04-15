@@ -31,16 +31,15 @@ def read_array(path):
                 return pd.read_csv(path, sep=sep)
 
 
-def write_array(path, array, sep=' '):
+def write_array(array, path, sep=' '):
     """
     Write array to path.
-    :param path: 
     :param array: 
+    :param path: 
     :param sep: delimiter character
     :return: None
     """
     # pandas write function
-    
     try:
         # if index is not named and is the Int64Index type it should not be written to file by default
         index = array.index.name or not isinstance(array.index, pd.Int64Index)
