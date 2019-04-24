@@ -91,7 +91,7 @@ def test_mul():
 
 
 def test_inv():
-    funcs = [ar.npinv,lambda x: ar.thinv(x).eval(), lambda x: ar.thinv(x, True).eval()]
+    funcs = [ar.inv, lambda x: ar.thinv(x).eval(), lambda x: ar.thinv(x, True).eval()]
     
     for i in range(3):
         cor = np.corrcoef(array04)

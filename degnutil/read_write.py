@@ -13,6 +13,8 @@ It is not meant to be run on its own, but rather support other scripts.
 def read_array(path):
     """
     General function that reads arrays whether or not they have a certain delimiter, an index and header.
+    NOTE: If the array has accidental spaces at the end of some lines it will fail to be read as numpy and will be read as pandas 
+    where an extra column will be made with NaNs.
     :param path: string or Path
     :return: pandas array if there are named columns/rows or numpy array otherwise
     """
@@ -92,7 +94,7 @@ def table_has_index(path, sep):
         # it would not be a complete index if they are
         if not line[0]: return False
     return True
-    
+
 
 class Edit:
     """
