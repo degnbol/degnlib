@@ -15,6 +15,7 @@ def tensor(arr, requires_grad=False):
     """
     Return float32 tensor.
     :param arr: 
+    :param requires_grad: If gradients should be described for the tensor so we can train it
     :return: 
     """
     return tc.tensor(ar.fl(arr), requires_grad=requires_grad)
