@@ -23,7 +23,7 @@ def max_cell_widths(table):
     :param table: 
     :return: 
     """
-    try: return [max(len(idx) for idx in table.index)] + [len(c) for c in table.columns]
+    try: return [max(len(str(idx)) for idx in table.index)] + [len(c) for c in table.columns]
     except AttributeError: return [max(len(str(v)) for v in table[:,c]) for c in range(table.shape[1])]
 
 
