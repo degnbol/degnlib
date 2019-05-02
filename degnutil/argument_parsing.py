@@ -69,6 +69,27 @@ def parse_args(parser, command):
     return parser.parse_args(shell_split(command))
 
 
+def subparser_group(parser):
+    return parser.add_subparsers(title="function", description="The function to perform",
+                                 help="Write a function followed by -h/--help to get help for it")
+
+def add_subparsers(addto, parsers):
+    """
+    Add parsers to a subparser group or main parser using default subparser group.
+    :param addto: subparser group or main parser to add the parsers to.
+    :param parsers: dict of the parsers to add. 
+    The keys are used as the identifier when starting a subcommand for the parser
+    :return: the subparser group for chaining
+    """
+    if not hasattr(addto, "add_parser"):
+        # main parser given
+        return add_subparsers(subparser_group(addto), parsers)
+    
+    for name, parser in parsers.items():
+        addto.add_parser(name, parents=[parser], description=parser.description)
+    return addto
+
+
 def has_argument(parser, dest):
     """
     Return whether a parser has an optional argument

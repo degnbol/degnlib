@@ -2,6 +2,7 @@
 import math
 import numpy as np
 from scipy.stats import truncnorm
+from degnlib.degnutil import string_util as st
 
 """
 This script is for utilities related to arrays, 
@@ -30,6 +31,12 @@ def michaelis_menten(arr, K_M=0.5):
 
 
 def where(logical):
+    """
+    To find the integer index of a logical where you know there is only one answer, 
+    or you are only interested in the first instance.
+    :param logical: boolean array
+    :return: int index
+    """
     return np.nonzero(logical)[0][0]
 
 
@@ -170,10 +177,24 @@ def random_mask(maximum, shape, empty_diag=False):
     return fill_except_diag(np.zeros(shape), fill)
         
         
-def random_trunc(*shape):
-    return truncnorm.rvs(-1, 1, size=shape)
+def normal_trunc(lower=-1, upper=1, mean=None, std=None, size=1):
+    if mean is None: mean = (lower + upper) / 2
+    if std is None: std = (upper - lower) / 6
+    a, b = (lower - mean) / std, (upper - mean) / std
+    return truncnorm.rvs(a, b, loc=mean, scale=std, size=size)
 
 
 def fl(arr):
     return arr.astype("float32", copy=False)
+
+
+def binary(integer, width=None):
+    """
+    Convert an integer to binary where the binary number is represented as a list of booleans.
+    :param integer: integer to convert
+    :param width: optional width
+    :return: 1D bool array representation of the number
+    """
+    return np.asarray(st.binary(integer, width), dtype=int).astype(bool)
+
 

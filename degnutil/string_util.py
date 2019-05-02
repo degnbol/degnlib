@@ -79,3 +79,15 @@ def is_empty(s):
     """
     return s in ['', '""', "''"]
 
+
+def binary(integer, width=None):
+    """
+    Return a string binary version of a 10-base integer.
+    Remove the '0b' in the start of the string.
+    :param integer: integer to convert
+    :param width: optional width to r-adjust the string, padding the left with zeros.
+    :return: string binary number
+    """
+    out = bin(integer)[2:]
+    if width is None: return out
+    return out.rjust(width, '0')
