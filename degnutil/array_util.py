@@ -10,6 +10,10 @@ e.g. numpy, scipy arrays.
 """
 
 
+def ascol(arr1d):
+    return arr1d.reshape((-1, 1))
+
+
 def l1(arr):
     return abs(arr).sum()
 
