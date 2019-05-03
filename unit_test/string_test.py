@@ -23,3 +23,6 @@ def test_parse_value():
     assert isinstance(st.parse_value("3.0"), float)
     assert st.parse_value("hej") == "hej"
     assert st.parse_value("4.d") == "4.d"
+
+
+

@@ -33,6 +33,17 @@ def michaelis_menten(arr, K_M=0.5):
     return (arr / (K_M + arr)).sum()
 
 
+def logFC(wt, obs):
+    """
+    Get the logFC = log2(ko/wt) for some measurement values, e.g. x, y, phi, xyphi, etc.
+    :param wt: array with wildtype measurements. The last dimension separates the variables.
+    wildtype array should have 1 less dimensions than obs array.
+    :param obs: array with observed measurements. The last dimension separates the variables.
+    With three dimensions they should be for condition/experiment, time, node respectively.
+    :return: logFC values for the observed measurements relative to wildtype.
+    """
+    return np.log2(obs / wt)
+
 
 def where(logical):
     """
@@ -42,6 +53,20 @@ def where(logical):
     :return: int index
     """
     return np.nonzero(logical)[0][0]
+
+
+def invwhere(index, length, dtype=bool):
+    """
+    Inverse of the where/nonzero function.
+    Convert an integer index to a boolean/logical index.
+    :param index: int or list of ints
+    :param length: length of the output
+    :param dtype: can be int or float to get 1s and 0s instead of True and False
+    :return: 
+    """
+    out = np.zeros(length, dtype=dtype)
+    out[index] = 1
+    return out
 
 
 def normal_matrix(matrix):
@@ -192,13 +217,13 @@ def fl(arr):
     return arr.astype("float32", copy=False)
 
 
-def binary(integer, width=None):
+def binary(num, width=None):
     """
     Convert an integer to binary where the binary number is represented as a list of booleans.
-    :param integer: integer to convert
+    :param num: integer to convert
     :param width: optional width
     :return: 1D bool array representation of the number
     """
-    return np.asarray(st.binary(integer, width), dtype=int).astype(bool)
+    return np.asarray(list(st.binary(num, width)), dtype=int).astype(bool)
 
 

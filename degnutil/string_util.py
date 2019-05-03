@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from datetime import timedelta
+from numpy import binary_repr
 
 """
 This script is for utilities related to strings and text.
@@ -80,14 +81,12 @@ def is_empty(s):
     return s in ['', '""', "''"]
 
 
-def binary(integer, width=None):
+def binary(num, width=None):
     """
-    Return a string binary version of a 10-base integer.
-    Remove the '0b' in the start of the string.
-    :param integer: integer to convert
-    :param width: optional width to r-adjust the string, padding the left with zeros.
-    :return: string binary number
+    Function made because numpys version doesn't handle zero length choice correctly.
+    :param num: 
+    :param width: 
+    :return: 
     """
-    out = bin(integer)[2:]
-    if width is None: return out
-    return out.rjust(width, '0')
+    if width == 0: return ''
+    return binary_repr(num, width)

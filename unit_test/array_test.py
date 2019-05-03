@@ -180,5 +180,9 @@ def test_fill_except_diag():
                                    [4.2, 8., 9]]))
 
 
-
-
+def test_binary():
+    assert np.all(ar.binary(3) == np.asarray([1, 1], dtype=bool))
+    assert np.all(ar.binary(3, 3) == np.asarray([0, 1, 1], dtype=bool))
+    assert ar.binary(0, 1) == np.asarray([False])
+    assert len(ar.binary(0, 0)) == 0
+    
