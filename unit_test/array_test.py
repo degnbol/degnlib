@@ -187,3 +187,13 @@ def test_binary():
     # chosen to be different from what we made in the string_util version
     assert len(ar.binary(0, 0)) == 1
     
+
+
+def test_nonzero_mean():
+    assert np.all(ar.nonzero_mean(array07, axis=1) == np.asarray([(3+1+1)/3,
+                                                                  (1+3+1)/3,
+                                                                  (1+2)/2,
+                                                                  (1+2)/2,]))
+
+    assert ar.nonzero_mean(array07) == (3 + 1 + 1 + 1 + 3 + 1 + 1 + 2 + 1 + 2) / (3 + 3 + 2 + 2)
+

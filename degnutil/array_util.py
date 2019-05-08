@@ -226,3 +226,18 @@ def binary(num, width=None):
     return np.asarray(list(np.binary_repr(num, width)), dtype=int).astype(bool)
 
 
+def nonzero_mean(arr, axis=None):
+    """
+    Mean across the nonzero values in an array.
+    :param arr: numpy array
+    :param axis: reduction along this axis
+    :return: 
+    """
+    nominator = arr.sum(axis=axis)
+    denominator = (arr != 0).sum(axis=axis)
+    try: denominator[denominator == 0] = 1
+    except TypeError:
+        if denominator == 0:
+            denominator = 1
+    return nominator / denominator
+
