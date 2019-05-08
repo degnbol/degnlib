@@ -4,6 +4,7 @@ import math
 import numpy as np
 import pandas as pd
 import torch as tc
+import torch.nn.functional as F
 from degnlib.degnutil.neural_network import print_train
 from degnlib.degnutil import array_util as ar, neural_network as neu
 
@@ -182,7 +183,8 @@ def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start
     return pd.DataFrame(outputs)
 
 
-
+def relu(input):
+    return F.relu(input)
 
 
 

@@ -119,40 +119,40 @@ def test_partial_correlation01():
     m = np.asarray(m).T
     pcor = np.asarray(pcor)
 
-    assert np.all(np.round(ar.partial_correlation(m), 4) == pcor)
+    assert np.all(np.round(ar.partial_corr(m), 4) == pcor)
 
 
 def test_partial_correlation_1st():
     assert round(ar.partial_correlation_1st(array05[0, 1], array05[0, 2], array05[1, 2]), 3) == .152
     # from example in https://www.youtube.com/watch?v=3jr_vbxajcs
-    cor = ar.correlation(array04)
+    cor = ar.corr(array04)
     assert np.allclose(ar.partial_correlation_1st(cor[0,1], cor[0,2], cor[1,2]), -1)
 
 
 def test_partial_correlation02():
     # from example in https://www.youtube.com/watch?v=3jr_vbxajcs
-    cov = ar.covariance(array04)
-    pcor = ar.partial_correlation(array04)
+    cov = ar.cov(array04)
+    pcor = ar.partial_corr(array04)
     assert pcor.shape == (3, 3)
-    assert np.allclose(pcor, ar._partial_correlation(cov))
+    assert np.allclose(pcor, ar._partial_corr(cov))
     # this is -1 in the actual example. 
     # There is a difference of definition of pcor it seems between the matrix method and the simple 3 variable formula.
     assert np.allclose([pcor[0,1], pcor[1,0]], 1)
 
 
 def test_partial_correlation03():
-    h = ar._partial_correlation(array05)
+    h = ar._partial_corr(array05)
     assert np.allclose(h[0,1], h[1,0])
     assert round(h[0,1], 3) == .152
 
 
 def test_correlation():
-    cor = ar.correlation(array06)
+    cor = ar.corr(array06)
     assert np.allclose([cor[0,1], cor[1,0]], 0.9695016)
 
 
 def test_partial_correlation04():
-    pcor = ar.partial_correlation(array06)
+    pcor = ar.partial_corr(array06)
     assert np.allclose([pcor[0,1], pcor[1,0]], 0.919145)
     
 
@@ -164,7 +164,7 @@ def test_partial_correlation05():
             [0.4385290, -0.1754116, 1.00000000, 0.07692308],
             [-0.1754116, 0.4385290, 0.07692308, 1.00000000]]
     
-    assert np.allclose(ar._partial_correlation(array07), pcor)
+    assert np.allclose(ar._partial_corr(array07), pcor)
 
 
 def test_fill_except_diag():
@@ -184,5 +184,6 @@ def test_binary():
     assert np.all(ar.binary(3) == np.asarray([1, 1], dtype=bool))
     assert np.all(ar.binary(3, 3) == np.asarray([0, 1, 1], dtype=bool))
     assert ar.binary(0, 1) == np.asarray([False])
-    assert len(ar.binary(0, 0)) == 0
+    # chosen to be different from what we made in the string_util version
+    assert len(ar.binary(0, 0)) == 1
     

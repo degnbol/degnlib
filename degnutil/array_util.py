@@ -2,7 +2,6 @@
 import math
 import numpy as np
 from scipy.stats import truncnorm
-from degnlib.degnutil import string_util as st
 
 """
 This script is for utilities related to arrays, 
@@ -89,7 +88,7 @@ def inv(arr):
     return np.linalg.solve(arr.astype('float32'), I).astype('float64')
 
 
-def covariance(arr):
+def cov(arr):
     """
     Fix a small difference from symmetry that can occur in the covariance func.
     :param arr: 
@@ -98,14 +97,14 @@ def covariance(arr):
     return symmetric(np.cov(arr))
 
 
-def correlation(arr):
+def corr(arr, arr2=None):
     """
     Fix that corrcoef automatically makes float64.
     Fix a small difference from symmetry that can occur in the correlation estimate.
     :param arr: 
     :return: 
     """
-    cor = np.corrcoef(arr).astype('float32')
+    cor = np.corrcoef(arr, arr2).astype('float32')
     return symmetric(cor)
 
 
@@ -119,20 +118,20 @@ def precision(arr):
     Each row is a variable, each column is observations across variables.
     :return: estimated precision matrix. 
     """
-    return inv(covariance(arr))
+    return inv(cov(arr))
 
 
-def partial_correlation(arr):
+def partial_corr(arr):
     """
     Get the estimated partial correlation matrix given observations.
     :param arr: observations of variables. 
     Each row is a variable, each column is observations across variables.
     :return: estimated partial correlation matrix. 
     """
-    return _partial_correlation(covariance(arr))
+    return _partial_corr(cov(arr))
     
 
-def _partial_correlation(cov):
+def _partial_corr(cov):
     """
     Get the estimated partial correlation matrix given covariance.
     :param cov: covariance square matrix. 
@@ -224,6 +223,6 @@ def binary(num, width=None):
     :param width: optional width
     :return: 1D bool array representation of the number
     """
-    return np.asarray(list(st.binary(num, width)), dtype=int).astype(bool)
+    return np.asarray(list(np.binary_repr(num, width)), dtype=int).astype(bool)
 
 

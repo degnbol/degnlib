@@ -79,6 +79,17 @@ def concat_pandas(arrays, group=""):
     return pd.concat(arrays, names=[group]).reset_index(level=0)
 
 
+def col(table, column):
+    """
+    Get the column of table either specified by key or int index
+    :param table: pandas dataframe
+    :param column: 
+    :return: column
+    """
+    try: return table[column]
+    except KeyError: return table.iloc[:, int(column)]
+
+
 def get_columns(array):
     """
     Get column names from an array assumed to be a 2D table

@@ -83,7 +83,9 @@ def is_empty(s):
 
 def binary(num, width=None):
     """
-    Function made because numpys version doesn't handle zero length choice correctly.
+    Function made to handle the case of representing an int as binary 
+    but where a choice of zero length is actually an empty string.
+    This is not always what you want which is not intuitive.
     :param num: 
     :param width: 
     :return: 
