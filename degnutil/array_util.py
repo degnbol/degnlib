@@ -2,6 +2,8 @@
 import math
 import numpy as np
 from scipy.stats import truncnorm
+from sklearn.utils.extmath import stable_cumsum
+import warnings
 
 """
 This script is for utilities related to arrays, 
@@ -24,7 +26,7 @@ def l2(arr):
 def michaelis_menten(arr, K_M=0.5):
     """
     Michaelis-Menten inspired l-norm.
-    :param arr: theano tensor
+    :param arr: array or tensor
     :param K_M: decides steepness. It holds michaelis_menten(K_M) = 0.5
     :return: float
     """
@@ -240,4 +242,93 @@ def nonzero_mean(arr, axis=None):
         if denominator == 0:
             denominator = 1
     return nominator / denominator
+
+
+def roc_curve_sign(y_true, y_score, drop_intermediate=True):
+    """
+    A version of roc curve calculation (lists tpr, fpr) 
+    where instead of having a boolean classification problem and changing a threshold to see how many tp and fp we get,
+    we have two categories, decided by sign (-1: first class, 0: no class, 1: second class).
+    So we trust that a score with absolute value above the threshold has a sign that is the accurate classification.
+    
+    Can e.g. be used for edges in a network, where 0 is a negative example, -1, or 1 is a positive example meaning there is an edge.
+    A true positive is finding an edge with a specific sign, a false positive is finding an edge but it is not actually there.
+    A false negative is not finding an edge which is there and true negative is not indicating any edge while it being true.
+    :param y_true: 
+    :param y_score: 
+    :return: 
+    """
+    fps, tps, thresholds = sign_clf_curve(y_true, y_score)
+    
+    # Attempt to drop thresholds corresponding to points in between and
+    # collinear with other points. These are always suboptimal and do not
+    # appear on a plotted ROC curve (and thus do not affect the AUC).
+    # Here np.diff(_, 2) is used as a "second derivative" to tell if there
+    # is a corner at the point. Both fps and tps must be tested to handle
+    # thresholds with multiple data points (which are combined in
+    # _binary_clf_curve). This keeps all cases where the point should be kept,
+    # but does not drop more complicated cases like fps = [1, 3, 7],
+    # tps = [1, 2, 4]; there is no harm in keeping too many thresholds.
+    if drop_intermediate and len(fps) > 2:
+        optimal_idxs = np.where(np.r_[True,
+                                      np.logical_or(np.diff(fps, 2),
+                                                    np.diff(tps, 2)),
+                                      True])[0]
+        fps = fps[optimal_idxs]
+        tps = tps[optimal_idxs]
+        thresholds = thresholds[optimal_idxs]
+
+    if tps.size == 0 or fps[0] != 0 or tps[0] != 0:
+        # Add an extra threshold position if necessary
+        # to make sure that the curve starts at (0, 0)
+        tps = np.r_[0, tps]
+        fps = np.r_[0, fps]
+        thresholds = np.r_[thresholds[0] + 1, thresholds]
+
+    if fps[-1] <= 0:
+        warnings.warn("No negative samples in y_true, "
+                      "false positive value should be meaningless")
+        fpr = np.repeat(np.nan, fps.shape)
+    else:
+        fpr = fps / fps[-1]
+
+    if tps[-1] <= 0:
+        warnings.warn("No positive samples in y_true, "
+                      "true positive value should be meaningless")
+        tpr = np.repeat(np.nan, tps.shape)
+    else:
+        tpr = tps / tps[-1]
+
+    return fpr, tpr, thresholds
+
+
+
+def sign_clf_curve(y_true, y_score):
+    """
+    from sklearn.metrics.ranking import _binary_clf_curve
+    :param y_true: 
+    :param y_score: 
+    :return: 
+    """
+    
+    # sort scores and corresponding truth values
+    desc_score_indices = np.argsort(abs(y_score), kind="mergesort")[::-1]
+    y_score = y_score[desc_score_indices]
+    y_true = y_true[desc_score_indices]
+
+    # y_score typically has many tied values. Here we extract
+    # the indices associated with the distinct values. We also
+    # concatenate a value for the end of the curve.
+    distinct_value_indices = np.where(np.diff(abs(y_score)))[0]
+    threshold_idxs = np.r_[distinct_value_indices, y_true.size - 1]
+
+    # accumulate the true positives with decreasing threshold
+    tps = stable_cumsum(y_true & (y_true == np.sign(y_score)))[threshold_idxs]
+    fps = 1 + threshold_idxs - tps
+    return fps, tps, abs(y_score[threshold_idxs])
+
+
+
+
+
 

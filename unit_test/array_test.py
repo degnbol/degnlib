@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 import numpy as np
 import pandas as pd
-from scipy import sparse as spsp
-import theano as th
-from theano import tensor as T
 from degnlib.degnutil import array_util as ar
+from sklearn.metrics import auc as AUC, roc_curve
 
 """
 This script is for testing if design functions are working.
@@ -38,67 +36,6 @@ array00p = pd.DataFrame(array00)
 array01p = pd.DataFrame(array01)
 array02p = pd.DataFrame(array02)
 array03p = pd.DataFrame(array03)
-array00s = ar.shared(array00, "array00")
-array01sp = ar.shared(array01, "array01")
-array02s = ar.shared(array02, "array02")
-array03s = th.shared(array03, "array03")
-array03sp = ar.shared(array03, "array03")
-
-
-def test_is_sparse():
-    assert not ar.is_sparse(array00)
-    assert not ar.is_sparse(array00s)
-    assert ar.is_sparse(spsp.csc_matrix(array01))
-    assert ar.is_sparse(array01sp)
-
-
-def test_sum():
-    assert ar.sum(array00) == 5
-    assert ar.sum(array00p) == 5
-
-
-def test_std():
-    assert ar.std(array00) == 0.5
-    assert ar.std(pd.DataFrame(array00)) == 0.5
-
-
-def test_std_across():
-    assert ar.std_across([array00, array01]) == 1
-    # doesn't work with 1 dimensional arrays
-    # assert ar.std_across([array00s, array01s]) == 1
-    assert ar.std_across([array02s, array03sp]) == (.5 + 2.5 + 1.5 + 1.5) / 4
-
-
-def test_variable_to_array():
-    assert 2 in ar.variable_to_array(array00s)
-    assert 0 in ar.variable_to_array(array01sp)
-
-
-def test_index():
-    # basic pandas test, this should not fail unless there are installation and package issues
-    array00p == 2
-    assert ar.sum(ar.index(array02, array03 == 1)) == 2 - 4 + 4
-    assert ar.sum(ar.index(array02, array03p == 1)) == 2 - 4 + 4
-    assert ar.sum(ar.index(array02p, array03 == 1)) == 2 - 4 + 4
-    assert ar.sum(ar.index(array02p, array03p == 1)) == 2 - 4 + 4
-
-
-def test_mul():
-    assert np.all(array02s.dot(array03s).eval() == array02.dot(array03))
-    assert np.all(T.dot(array02s, array03s).eval() == array02.dot(array03))
-    assert np.all(ar.dot(array02s, array03s).eval() == array02.dot(array03))
-    assert np.all(ar.dot(array03sp, array02s).eval() == array03.dot(array02))
-
-
-def test_inv():
-    funcs = [ar.inv, lambda x: ar.thinv(x).eval(), lambda x: ar.thinv(x, True).eval()]
-    
-    for i in range(3):
-        cor = np.corrcoef(array04)
-        prec = funcs[i](cor)
-        # has to be float64 inverse dot float32
-        eye = prec @ cor.astype('float32')
-        assert np.sum(abs(eye - np.eye(eye.shape[1]))) < 0.0001
 
 
 def test_partial_correlation01():
@@ -188,7 +125,6 @@ def test_binary():
     assert len(ar.binary(0, 0)) == 1
     
 
-
 def test_nonzero_mean():
     assert np.all(ar.nonzero_mean(array07, axis=1) == np.asarray([(3+1+1)/3,
                                                                   (1+3+1)/3,
@@ -196,4 +132,20 @@ def test_nonzero_mean():
                                                                   (1+2)/2,]))
 
     assert ar.nonzero_mean(array07) == (3 + 1 + 1 + 1 + 3 + 1 + 1 + 2 + 1 + 2) / (3 + 3 + 2 + 2)
+
+
+
+def test_roc_curve_sign():
+    labels = np.asarray([0, 0, 1, 1, 0, 1, 0, 0, 0, 1, -1, 0, 1, 0, -1, 1, -1, 0, 1, -1])
+    score = np.asarray([0, .2, .9, .1, -.3, .4, .5, 0, .1, 2.3, -2, .3, 1.1, -.2, -.7, .6, -.9, -.1, .8, .4])
+
+    fpr, tpr, thres = ar.roc_curve_sign(abs(labels), abs(score))
+    fpr2, tpr2, thres2 = roc_curve(abs(labels), abs(score))
+    assert np.all(tpr == tpr2)
+    assert np.all(fpr == fpr2)
+    assert np.all(thres == thres2)
+    
+    fpr3, tpr3, _ = ar.roc_curve_sign(labels, score)
+    assert AUC(fpr3, tpr3) < AUC(fpr, tpr)
+
 

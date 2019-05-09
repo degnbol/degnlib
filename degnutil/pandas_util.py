@@ -90,6 +90,24 @@ def col(table, column):
     except KeyError: return table.iloc[:, int(column)]
 
 
+def guess_col(table, column_options):
+    """
+    Get a column from a table flexibly.
+    :param table: numpy array or pandas
+    :param column_options: list of possible column names or int indexes to try.
+    :return: column
+    """
+    if is_pandas(table):
+        for column_option in column_options:
+            if column_option in table:
+                return col(table, column_option)
+    else:
+        for column_option in column_options:
+            try: return table[:, column_option]
+            except IndexError: pass
+            
+
+
 def get_columns(array):
     """
     Get column names from an array assumed to be a 2D table
