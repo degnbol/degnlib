@@ -323,7 +323,7 @@ def sign_clf_curve(y_true, y_score):
     threshold_idxs = np.r_[distinct_value_indices, y_true.size - 1]
 
     # accumulate the true positives with decreasing threshold
-    tps = stable_cumsum(y_true & (y_true == np.sign(y_score)))[threshold_idxs]
+    tps = stable_cumsum(y_true != 0 & (y_true == np.sign(y_score)))[threshold_idxs]
     fps = 1 + threshold_idxs - tps
     return fps, tps, abs(y_score[threshold_idxs])
 
