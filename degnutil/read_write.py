@@ -20,17 +20,36 @@ def read_array(path):
     """
     # simple int matrix with whitespace delimiter
     try: return np.loadtxt(path, dtype=int)
-    except ValueError:
-        # simple int matrix with detected delimiter
-        sep = detect_delimiter(path)
-        try: return np.loadtxt(path, dtype=int, delimiter=sep)
-        except ValueError:
-            # simple float matrix with detected delimiter
-            try: return np.loadtxt(path, delimiter=sep)
-            except ValueError:
-                has_index = table_has_index(path, sep)
-                if has_index: return pd.read_csv(path, index_col=0, sep=sep)
-                return pd.read_csv(path, sep=sep)
+    except ValueError: pass
+    # simple int matrix with detected delimiter
+    sep = detect_delimiter(path)
+    try: return np.loadtxt(path, dtype=int, delimiter=sep)
+    except ValueError: pass
+    # simple float matrix with detected delimiter
+    try: return np.loadtxt(path, delimiter=sep)
+    except ValueError: pass
+    # try bool
+    try: return read_bool(path, delimiter=sep)
+    except ValueError: pass
+    # fall back on pandas
+    has_index = table_has_index(path, sep)
+    if has_index: return pd.read_csv(path, index_col=0, sep=sep)
+    return pd.read_csv(path, sep=sep)
+
+
+def read_bool(path, delimiter=" "):
+    """
+    Read a boolean array where each element is written as string, i.e. "True", "False"
+    :param path: path to array
+    :param delimiter: 
+    :return: numpy array
+    """
+    arr_str = np.loadtxt(path, dtype=str, delimiter=delimiter)
+    out = arr_str == "True"
+    # make sure that all values are either "True" or "False"
+    if not np.all(out | (arr_str == "False")):
+        raise ValueError("File contains non-bool values")
+    return out
 
 
 def write_array(array, path, sep=' '):

@@ -45,6 +45,19 @@ def force(parser, help=None):
         parser.add_argument("-f", "--force", action="store_true", help=help)
 
 
+def yes(parser, help=None):
+    """
+    Add a yes setting. 
+    Used e.g. to automatically answer yes.
+    :param parser: argparse.ArgumentParser
+    :param help: string help text, ignore for default text
+    :return: 
+    """
+    if not help: help = "set flag to answer yes to question."
+    if not has_argument(parser, "yes"):
+        parser.add_argument("-y", "--yes", action="store_true", help=help)
+
+
 class LoggingAction(argparse._StoreConstAction):
     def __init__(self, option_strings, dest, const, default=False, required=False, help=None):
         super().__init__(option_strings=option_strings, dest=dest, const=const, default=default, required=required, help=help)
@@ -72,6 +85,7 @@ def parse_args(parser, command):
 def subparser_group(parser):
     return parser.add_subparsers(title="function", description="The function to perform",
                                  help="Write a function followed by -h/--help to get help for it")
+
 
 def add_subparsers(addto, parsers):
     """

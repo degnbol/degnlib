@@ -3,8 +3,7 @@
 import numpy as np
 import argparse
 from sklearn.metrics import auc as AUC, roc_curve
-import matplotlib.pyplot as plt
-from degnutil import read_write as rw, array_util as ar, pandas_util as panda
+from degnutil import read_write as rw, array_util as ar, pandas_util as panda, sci_util as sci
 
 
 def get_parser():
@@ -50,8 +49,19 @@ def ROC(y_true, y_score):
     :return: fpr, tpr
     """
     if np.any(y_true < 0):
-        return ar.roc_curve_sign(y_true, y_score)[:2]
+        return sci.roc_curve_sign(y_true, y_score)[:2]
     return roc_curve(y_true, y_score)[:2]
+
+
+def ROCAUC(y_true, y_score):
+    """
+    Get ROC AUC for two arrays or tables
+    :param y_true: array or table
+    :param y_score: array or table
+    :return: int AUC
+    """
+    y_true, y_score = np.asarray(y_true).ravel(), np.asarray(y_score).ravel()
+    return AUC(*ROC(y_true, y_score))
 
 
 def read(paths):
@@ -69,7 +79,9 @@ def main(args):
     y_true, y_score = np.asarray(y_true).ravel(), np.asarray(y_score).ravel()
     fpr, tpr = ROC(y_true, y_score)
     plot(fpr, tpr, args.title, args.outfile)
+    print(AUC(fpr, tpr))
 
 
 if __name__ == '__main__':
+    import matplotlib.pyplot as plt
     main(get_args())
