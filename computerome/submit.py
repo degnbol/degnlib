@@ -115,7 +115,7 @@ def submit(path):
 
 def main():
     args = get_args()
-    io.log.info("args:", args)
+    io.log.info("args: {}".format(str(args)))
     qsub_path, out_path, err_path = get_submission_paths(args.workdir, args.name)
     qsub_string = get_qsub(**vars(args), account=account)
     io.log.info("write qsub {}".format(qsub_path))
