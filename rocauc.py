@@ -22,7 +22,7 @@ def get_args():
 
 def ROC_plot(fpr, tpr):
     auc = AUC(fpr, tpr)
-    plt.plot(fpr, tpr, color='darkorange', label='ROC curve (area = {:0.2f})'.format(auc))
+    plt.plot(fpr, tpr, color='darkorange', label='ROC curve (area = {:0.3f})'.format(auc))
     plt.plot([0, 1], [0, 1], color='navy', linestyle='--')
     plt.xlim([0.0, 1.0])
     plt.ylim([0.0, 1.005])
