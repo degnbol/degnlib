@@ -97,7 +97,7 @@ def get_qsub(**kwargs):
     if "walltime" not in kwargs: kwargs["walltime"] = st.time_to_string(**kwargs)
     # format works with Path
     kwargs["workdir"] = Path(kwargs["workdir"]).absolute() if "workdir" in kwargs else Path.cwd()
-    return "\n".join(qsub_lines).format(**kwargs)
+    return "\n".join(qsub_lines).format(**kwargs) + "\n"
 
 
 def submit(path):
