@@ -133,6 +133,12 @@ def nproc(parser, default=None):
         help += " Default set to {}".format(default)
     else:
         default = io.get_nproc(1)
-        help += " Default detected. Currently {}.".format(default)
+        if default < 100:
+            # we only use the current number of procs if it is not excessive
+            help += " Default detected. Currently {}.".format(default)
+        else:
+            default = 1
+            help += " Default=1."
+        
     parser.add_argument("-np", "--nproc", type=int, default=default, help=help)
 
