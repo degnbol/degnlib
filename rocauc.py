@@ -3,7 +3,7 @@
 import numpy as np
 import argparse
 from sklearn.metrics import auc as AUC, roc_curve
-from degnutil import read_write as rw, pandas_util as panda, sci_util as sci
+from degnutil import read_write as rw, pandas_util as panda, sci_util as sci, array_util as ar
 
 
 def get_parser():
@@ -31,9 +31,9 @@ def ROC_plot(fpr, tpr, legend):
     :param legend: legend text or list of legend texts
     :return: 
     """
-    if np.ndim(fpr) == 1: fpr = [fpr]
-    if np.ndim(tpr) == 1: tpr = [tpr]
-    if np.ndim(legend) == 0: legend = [legend]
+    if ar.ndim(fpr) == 1: fpr = [fpr]
+    if ar.ndim(tpr) == 1: tpr = [tpr]
+    if ar.ndim(legend) == 0: legend = [legend]
     
     colors = ['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'black']
     
@@ -101,7 +101,7 @@ def read(paths):
 
 def main(args):
     y_true, y_score = read(args.path)
-    if np.ndim(y_true) == 1:
+    if not isinstance(y_true, list):
         fpr, tpr = ROC(y_true, y_score)
     else:
         fpr, tpr = zip(*(ROC(t, s) for t, s in zip(y_true, y_score)))

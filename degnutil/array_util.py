@@ -7,6 +7,18 @@ This script is for utilities related to numpy arrays.
 """
 
 
+def ndim(arr):
+    """
+    np.ndim that finds max number of dimensions if the array is jagged
+    :param arr: array or list or string or number or many other types
+    :return: int
+    """
+    arr = np.asarray(arr)
+    # dtype is object if the array is mixed types or if it is jagged
+    if arr.dtype is not object: return arr.ndim
+    return max(ndim(a) for a in arr) + 1
+
+
 def ascol(arr1d):
     return arr1d.reshape((-1, 1))
 
