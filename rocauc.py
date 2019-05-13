@@ -103,11 +103,13 @@ def main(args):
     y_true, y_score = read(args.path)
     if not isinstance(y_true, list):
         fpr, tpr = ROC(y_true, y_score)
+        print(AUC(fpr, tpr))
     else:
         fpr, tpr = zip(*(ROC(t, s) for t, s in zip(y_true, y_score)))
+        for _fpr, _tpr in zip(fpr, tpr): print(AUC(_fpr, _tpr))
     
     plot(fpr, tpr, args.legend, args.title, args.outfile)
-    print(AUC(fpr, tpr))
+    
 
 
 if __name__ == '__main__':
