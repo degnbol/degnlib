@@ -17,7 +17,7 @@ def ndim(arr):
     except ValueError: pass  # most likely jagged
     else:
         # dtype is object if the array is mixed types or if it is jagged
-        if arr.dtype is not object: return arr.ndim
+        if arr.dtype != object: return arr.ndim
     return max(ndim(a) for a in arr) + 1
 
 

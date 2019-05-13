@@ -140,4 +140,5 @@ def test_ndim():
     assert ar.ndim("hej") == 0
     assert ar.ndim([[1, 2, 3], [4, 3, 2]]) == 2
     assert ar.ndim([5, [1, 2, 3], 2]) == 2
+    assert ar.ndim((np.asarray([1, 2, 3]), np.asarray([4, 5]))) == 2
 
