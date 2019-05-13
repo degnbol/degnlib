@@ -13,9 +13,11 @@ def ndim(arr):
     :param arr: array or list or string or number or many other types
     :return: int
     """
-    arr = np.asarray(arr)
-    # dtype is object if the array is mixed types or if it is jagged
-    if arr.dtype is not object: return arr.ndim
+    try: arr = np.asarray(arr)
+    except ValueError: pass  # most likely jagged
+    else:
+        # dtype is object if the array is mixed types or if it is jagged
+        if arr.dtype is not object: return arr.ndim
     return max(ndim(a) for a in arr) + 1
 
 

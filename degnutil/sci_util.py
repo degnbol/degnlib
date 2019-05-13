@@ -30,6 +30,7 @@ def roc_curve_sign(y_true, y_score, drop_intermediate=True):
     A false negative is not finding an edge which is there and true negative is not indicating any edge while it being true.
     :param y_true: 
     :param y_score: 
+    :param drop_intermediate:
     :return: 
     """
     fps, tps, thresholds = sign_clf_curve(y_true, y_score)
@@ -96,7 +97,7 @@ def sign_clf_curve(y_true, y_score):
     threshold_idxs = np.r_[distinct_value_indices, y_true.size - 1]
 
     # accumulate the true positives with decreasing threshold
-    tps = stable_cumsum(y_true != 0 & (np.sign(y_true) == np.sign(y_score)))[threshold_idxs]
+    tps = stable_cumsum((y_true != 0) & (np.sign(y_true) == np.sign(y_score)))[threshold_idxs]
     fps = 1 + threshold_idxs - tps
     return fps, tps, abs(y_score[threshold_idxs])
 
