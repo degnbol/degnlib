@@ -3,16 +3,19 @@
 import numpy as np
 import argparse
 from sklearn.metrics import auc as AUC, roc_curve
-from degnutil import read_write as rw, array_util as ar, pandas_util as panda, sci_util as sci
+from degnutil import read_write as rw, pandas_util as panda, sci_util as sci
 
 
 def get_parser():
     parser = argparse.ArgumentParser(
         description="Plot ROC curve and get AUC.")
     parser.add_argument("path", nargs="+", 
-                        help="Files with y_true and y_score or single file with column y_true and y_score.")
+                        help="Single file with column y_true and y_score or an even number of files "
+                             "where the first files half of files have y_true for different curves "
+                             "and the last half the corresponding y_scores.")
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title", default="ROC")
+    parser.add_argument("-legend", "--legend", default=['ROC curve'], nargs="*", help="Legend text for each curve.")
     return parser
     
     
@@ -20,10 +23,24 @@ def get_args():
     return get_parser().parse_args()
 
 
-def ROC_plot(fpr, tpr):
-    auc = AUC(fpr, tpr)
-    plt.plot(fpr, tpr, color='darkorange', label='ROC curve (area = {:0.3f})'.format(auc))
-    plt.plot([0, 1], [0, 1], color='navy', linestyle='--')
+def ROC_plot(fpr, tpr, legend):
+    """
+    Plot ROC curves.
+    :param fpr: false positive rates or list of them
+    :param tpr: true positive rates or list of them
+    :param legend: legend text or list of legend texts
+    :return: 
+    """
+    if np.ndim(fpr) == 1: fpr = [fpr]
+    if np.ndim(tpr) == 1: tpr = [tpr]
+    if np.ndim(legend) == 0: legend = [legend]
+    
+    colors = ['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'black']
+    
+    for _fpr, _tpr, _legend, color in zip(fpr, tpr, legend, colors):
+        auc = AUC(_fpr, _tpr)
+        plt.plot(_fpr, _tpr, color=color, label=_legend + ' (area={:0.3f})'.format(auc))
+    plt.plot([0, 1], [0, 1], color='grey', linestyle='--')
     plt.xlim([0.0, 1.0])
     plt.ylim([0.0, 1.005])
     plt.xlabel('False positive rate')
@@ -31,9 +48,9 @@ def ROC_plot(fpr, tpr):
     plt.legend(loc="lower right")
 
 
-def plot(fpr, tpr, title="ROC", path=None):
+def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None):
     plt.figure()
-    ROC_plot(fpr, tpr)
+    ROC_plot(fpr, tpr, legend)
     plt.title(title)
     if path is None: plt.show()
     else:
@@ -65,23 +82,38 @@ def ROCAUC(y_true, y_score):
 
 
 def read(paths):
+    """
+    Read y_true, y_score from file(s).
+    :param paths: one path or an even number of paths where the first half are y_true and rest are y_score.
+    Every pair will then be their own curve
+    :return: y_true, y_score, which each can be a vector/column or list of vectors/columns
+    """
     arrays = [rw.read_array(p) for p in paths]
-    if len(arrays) == 2: return arrays
-    elif len(arrays) == 1:
-        return panda.guess_col(arrays[0], ['y_true', 'true', 0]), \
-               panda.guess_col(arrays[0], ['y_score', 'score', 1])
+    if len(arrays) == 1:
+        return [np.asarray(panda.guess_col(arrays[0], options)) 
+                for options in (['y_true', 'true', 0], ['y_score', 'score', 1])]
+    elif len(arrays) % 2 != 0:
+        raise argparse.ArgumentTypeError("Only supporting 1 input file or even number of input files.")
     else:
-        raise argparse.ArgumentTypeError("Only 1 or 2 input files supported")
+        arrays = [np.asarray(a).ravel() for a in arrays]
+        return arrays[:len(arrays)//2], arrays[len(arrays)//2:]
 
 
 def main(args):
     y_true, y_score = read(args.path)
-    y_true, y_score = np.asarray(y_true).ravel(), np.asarray(y_score).ravel()
-    fpr, tpr = ROC(y_true, y_score)
-    plot(fpr, tpr, args.title, args.outfile)
+    if np.ndim(y_true) == 1:
+        fpr, tpr = ROC(y_true, y_score)
+    else:
+        fpr, tpr = zip(*(ROC(t, s) for t, s in zip(y_true, y_score)))
+    
+    plot(fpr, tpr, args.legend, args.title, args.outfile)
     print(AUC(fpr, tpr))
 
 
 if __name__ == '__main__':
     import matplotlib.pyplot as plt
     main(get_args())
+
+
+
+
