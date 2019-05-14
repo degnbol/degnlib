@@ -80,7 +80,8 @@ def ROCs(y_true, y_score):
     return zip(*[roc_curve(y_true < 0, -y_score)[:2],
                  roc_curve(y_true > 0, y_score)[:2],
                  sci.roc_macro(y_true, y_score)[:2],
-                 sci.roc_micro(y_true, y_score)[:2],])
+                 sci.roc_micro(y_true, y_score)[:2],
+                 roc_curve(abs(y_true), abs(y_score))[:2],])
 
 
 def ROCAUC(y_true, y_score):
@@ -122,7 +123,7 @@ def main(args):
         fprs += fpr
         tprs += tpr
         if len(fpr) == 1: legends.append(legend)
-        else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro"]]
+        else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
     plot(fprs, tprs, legends, args.title, args.outfile)
