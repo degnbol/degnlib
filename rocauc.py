@@ -2,7 +2,7 @@
 # coding=utf-8
 import numpy as np
 import argparse
-from sklearn.metrics import auc as AUC, roc_curve
+from sklearn.metrics import auc as AUC, roc_curve, roc_auc_score
 from degnutil import read_write as rw, pandas_util as panda, sci_util as sci, array_util as ar
 
 
@@ -58,27 +58,30 @@ def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None):
         plt.clf()
 
 
-def ROC(y_true, y_score):
+def ROCs(y_true, y_score):
     """
-    Use either sklearn ROC or custom signed ROC depending on input
+    Return either simple ROC or ROC for each class plus average ROC as macro and micro.
     :param y_true: boolean or signed
     :param y_score: float scores
-    :return: fpr, tpr
+    :return: fpr, tpr, each as lists of 1Ds
     """
-    if np.any(y_true < 0):
-        return sci.roc_macro(y_true, y_score)[:2]
-    return roc_curve(np.sign(y_true), y_score)[:2]
+    if not np.any(y_true < 0): return [roc_curve(np.sign(y_true), y_score)[:2]]
+    return [roc_curve(y_true < 0, -y_score)[:2],
+            roc_curve(y_true > 0, y_score)[:2],
+            sci.roc_macro(y_true, y_score)[:2],
+            sci.roc_micro(y_true, y_score)[:2],]
 
 
 def ROCAUC(y_true, y_score):
     """
-    Get ROC AUC for two arrays or tables
+    Get ROC AUC possibly with signed values indicating class.
     :param y_true: array or table
     :param y_score: array or table
     :return: int AUC
     """
     y_true, y_score = np.asarray(y_true).ravel(), np.asarray(y_score).ravel()
-    return AUC(*ROC(y_true, y_score))
+    if not np.any(y_true < 0): return roc_auc_score(y_true, y_score)
+    return AUC(*sci.roc_macro(y_true, y_score))
 
 
 def read(paths):
@@ -86,11 +89,11 @@ def read(paths):
     Read y_true, y_score from file(s).
     :param paths: one path or an even number of paths where the first half are y_true and rest are y_score.
     Every pair will then be their own curve
-    :return: y_true, y_score, which each can be a vector/column or list of vectors/columns
+    :return: y_trues, y_scores: which each are lists of vectors/columns
     """
     arrays = [rw.read_array(p) for p in paths]
     if len(arrays) == 1:
-        return [np.asarray(panda.guess_col(arrays[0], options)) 
+        return [[np.asarray(panda.guess_col(arrays[0], options))] 
                 for options in (['y_true', 'true', 0], ['y_score', 'score', 1])]
     elif len(arrays) % 2 != 0:
         raise argparse.ArgumentTypeError("Only supporting 1 input file or even number of input files.")
@@ -100,16 +103,18 @@ def read(paths):
 
 
 def main(args):
-    y_true, y_score = read(args.path)
-    if not isinstance(y_true, list):
-        fpr, tpr = ROC(y_true, y_score)
-        print(AUC(fpr, tpr))
-    else:
-        fpr, tpr = zip(*(ROC(t, s) for t, s in zip(y_true, y_score)))
-        for _fpr, _tpr in zip(fpr, tpr): print(AUC(_fpr, _tpr))
+    y_trues, y_scores = read(args.path)
     
-    plot(fpr, tpr, args.legend, args.title, args.outfile)
-    
+    fprs, tprs, legends = [], [], []
+    for y_true, y_score, legend in zip(y_trues, y_scores, args.legend):
+        fpr, tpr = ROCs(y_true, y_score)
+        fprs += fpr
+        tprs += tpr
+        if len(fpr) == 1: legends.append(legend)
+        else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro"]]
+        
+    for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
+    plot(fprs, tprs, legends, args.title, args.outfile)
 
 
 if __name__ == '__main__':
