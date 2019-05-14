@@ -2,6 +2,7 @@
 import numpy as np
 from scipy.stats import truncnorm
 from sklearn.utils.extmath import stable_cumsum
+from sklearn.metrics.ranking import roc_curve
 from scipy.integrate.odepack import ODEintWarning
 import warnings
 
@@ -16,6 +17,21 @@ def normal_trunc(lower=-1, upper=1, mean=None, std=None, size=1):
     if std is None: std = (upper - lower) / 6
     a, b = (lower - mean) / std, (upper - mean) / std
     return truncnorm.rvs(a, b, loc=mean, scale=std, size=size)
+
+
+def roc_micro(y_true, y_score, drop_intermediate=True):
+    """
+    A micro average ROC calculation for averaging two boolean classifications.
+    we use sign of y_true as -1=class 1, 0=no class, 1=class 2 
+    :param y_true: 
+    :param y_score: 
+    :param drop_intermediate: 
+    :return: 
+    """
+    y_true = np.concatenate((y_true < 0, y_true > 0))
+    y_score = np.concatenate((-y_score, y_score))
+    return roc_curve(y_true, y_score, drop_intermediate=drop_intermediate)
+    
 
 
 def roc_curve_sign(y_true, y_score, drop_intermediate=True):
@@ -102,7 +118,6 @@ def sign_clf_curve(y_true, y_score):
     tps = stable_cumsum((y_true != 0) & (y_true == np.sign(y_score)))[threshold_idxs]
     fps = stable_cumsum((np.sign(y_score) != 0) & (y_true != np.sign(y_score)))[threshold_idxs]
     return fps, tps, abs(y_score[threshold_idxs])
-
 
 
 

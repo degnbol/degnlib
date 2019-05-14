@@ -66,7 +66,7 @@ def ROC(y_true, y_score):
     :return: fpr, tpr
     """
     if np.any(y_true < 0):
-        return sci.roc_curve_sign(y_true, y_score)[:2]
+        return sci.roc_micro(y_true, y_score)[:2]
     return roc_curve(np.sign(y_true), y_score)[:2]
 
 
