@@ -84,7 +84,8 @@ def sign_clf_curve(y_true, y_score):
     :param y_score: float 1D
     :return: fps, tps, absolute threshold values
     """
-
+    y_true = np.sign(y_true)
+    
     # sort scores and corresponding truth values
     desc_score_indices = np.argsort(abs(y_score), kind="mergesort")[::-1]
     y_score = y_score[desc_score_indices]
@@ -97,8 +98,8 @@ def sign_clf_curve(y_true, y_score):
     threshold_idxs = np.r_[distinct_value_indices, y_true.size - 1]
 
     # accumulate the true positives with decreasing threshold
-    tps = stable_cumsum((y_true != 0) & (np.sign(y_true) == np.sign(y_score)))[threshold_idxs]
-    fps = 1 + threshold_idxs - tps
+    tps = stable_cumsum((y_true != 0) & (y_true == np.sign(y_score)))[threshold_idxs]
+    fps = stable_cumsum((np.sign(y_score) != 0) & (y_true != np.sign(y_score)))[threshold_idxs]
     return fps, tps, abs(y_score[threshold_idxs])
 
 
