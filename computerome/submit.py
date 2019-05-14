@@ -20,7 +20,8 @@ def get_parser():
     parser.add_argument("-hours", "--hours", type=int, default=0, help="Wall-time hours. Default is 0.")
     parser.add_argument("-mem", "--memory", type=int, help="Memory in gb. Default is 20.", default=20)
     parser.add_argument("-dir", "--workdir", default=os.getcwd(), 
-                        help="The submission files are saved here. Relative paths in command is relative to this. "
+                        help="The submission is run from here and files are saved here. "
+                             "Relative paths in command is relative to this. "
                              "Default is current directory.")
     argue.force(parser, help="By default file names are incremented, set this to overwrite.")
     argue.quiet(parser)
@@ -107,10 +108,12 @@ def submit(path):
     :return: None
     """
     original_dir = os.getcwd()
-    os.chdir(os.path.dirname(path))
-    os.system('qsub {}'.format(Path(path).absolute()))
-    time.sleep(2)
+    path = Path(path)
+    abspath = path.absolute()
+    os.chdir(path.parent)
+    os.system('qsub {}'.format(abspath))
     os.chdir(original_dir)
+    time.sleep(2)
 
 
 def main():
