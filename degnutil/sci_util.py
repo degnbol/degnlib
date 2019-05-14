@@ -4,6 +4,7 @@ from scipy.stats import truncnorm
 from sklearn.utils.extmath import stable_cumsum
 from sklearn.metrics.ranking import roc_curve
 from scipy.integrate.odepack import ODEintWarning
+from scipy import interp
 import warnings
 
 
@@ -26,12 +27,30 @@ def roc_micro(y_true, y_score, drop_intermediate=True):
     :param y_true: 
     :param y_score: 
     :param drop_intermediate: 
-    :return: 
+    :return: fpr, tpr, thres
     """
     y_true = np.concatenate((y_true < 0, y_true > 0))
     y_score = np.concatenate((-y_score, y_score))
     return roc_curve(y_true, y_score, drop_intermediate=drop_intermediate)
+
+
+def roc_macro(y_true, y_score, drop_intermediate=True):
+    """
+    A macro average ROC calculation for averaging two boolean classifications.
+    we use sign of y_true as -1=class 1, 0=no class, 1=class 2 
+    :param y_true: 
+    :param y_score: 
+    :param drop_intermediate: 
+    :return: fpr, tpr
+    """
+    fpr_neg, tpr_neg, _ = roc_curve(y_true < 0, -y_score, drop_intermediate=drop_intermediate)
+    fpr_pos, tpr_pos, _ = roc_curve(y_true > 0, y_score, drop_intermediate=drop_intermediate)
     
+    fpr = np.unique(np.concatenate((fpr_neg, fpr_pos)))
+    # interpolate all ROC curves at these points and average
+    tpr = (interp(fpr, fpr_neg, tpr_neg) + interp(fpr, fpr_neg, tpr_neg)) / 2
+    return fpr, tpr
+ 
 
 
 def roc_curve_sign(y_true, y_score, drop_intermediate=True):
