@@ -33,6 +33,9 @@ def roc_curve_sign(y_true, y_score, drop_intermediate=True):
     :param drop_intermediate:
     :return: 
     """
+    y_true = np.sign(y_true)
+    n_pos = sum(y_true != 0)
+    n_neg = sum(y_true == 0)
     fps, tps, thresholds = sign_clf_curve(y_true, y_score)
 
     # Attempt to drop thresholds corresponding to points in between and
@@ -65,14 +68,14 @@ def roc_curve_sign(y_true, y_score, drop_intermediate=True):
                       "false positive value should be meaningless")
         fpr = np.repeat(np.nan, fps.shape)
     else:
-        fpr = fps / fps[-1]
+        fpr = fps / n_neg
 
     if tps[-1] <= 0:
         warnings.warn("No positive samples in y_true, "
                       "true positive value should be meaningless")
         tpr = np.repeat(np.nan, tps.shape)
     else:
-        tpr = tps / tps[-1]
+        tpr = tps / n_pos
 
     return fpr, tpr, thresholds
 
@@ -84,8 +87,6 @@ def sign_clf_curve(y_true, y_score):
     :param y_score: float 1D
     :return: fps, tps, absolute threshold values
     """
-    y_true = np.sign(y_true)
-    
     # sort scores and corresponding truth values
     desc_score_indices = np.argsort(abs(y_score), kind="mergesort")[::-1]
     y_score = y_score[desc_score_indices]
