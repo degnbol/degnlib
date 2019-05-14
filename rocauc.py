@@ -35,7 +35,7 @@ def ROC_plot(fpr, tpr, legend):
     if ar.ndim(tpr) == 1: tpr = [tpr]
     if ar.ndim(legend) == 0: legend = [legend]
     
-    colors = ['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'black']
+    colors = ['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'blue', 'black']
     
     for _fpr, _tpr, _legend, color in zip(fpr, tpr, legend, colors):
         auc = AUC(_fpr, _tpr)
