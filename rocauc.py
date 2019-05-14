@@ -58,6 +58,16 @@ def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None):
         plt.clf()
 
 
+def y_true_y_score(y_true, y_score):
+    """
+    Make sure they are of correct format.
+    :param y_true: 
+    :param y_score: 
+    :return: 
+    """
+    return np.asarray(np.sign(y_true)).ravel(), np.asarray(y_score).ravel()
+
+
 def ROCs(y_true, y_score):
     """
     Return either simple ROC or ROC for each class plus average ROC as macro and micro.
@@ -65,7 +75,8 @@ def ROCs(y_true, y_score):
     :param y_score: float scores
     :return: fpr, tpr, each as lists of 1Ds
     """
-    if not np.any(y_true < 0): return zip(*[roc_curve(np.sign(y_true), y_score)[:2]])
+    y_true, y_score = y_true_y_score(y_true, y_score)
+    if not np.any(y_true < 0): return zip(*[roc_curve(y_true, y_score)[:2]])
     return zip(*[roc_curve(y_true < 0, -y_score)[:2],
                  roc_curve(y_true > 0, y_score)[:2],
                  sci.roc_macro(y_true, y_score)[:2],
@@ -79,7 +90,7 @@ def ROCAUC(y_true, y_score):
     :param y_score: array or table
     :return: int AUC
     """
-    y_true, y_score = np.asarray(y_true).ravel(), np.asarray(y_score).ravel()
+    y_true, y_score = y_true_y_score(y_true, y_score)
     if not np.any(y_true < 0): return roc_auc_score(y_true, y_score)
     return AUC(*sci.roc_macro(y_true, y_score))
 
