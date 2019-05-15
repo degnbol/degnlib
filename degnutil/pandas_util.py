@@ -18,14 +18,14 @@ def sum(array):
     except TypeError: return array.sum()
 
 
-def min(array):
-    try: return array.values.min()
-    except AttributeError: return array.min()
+def min(array, axis=None):
+    try: return array.values.min(axis)
+    except AttributeError: return array.min(axis)
 
 
-def max(array):
-    try: return array.values.max()
-    except AttributeError: return array.max()
+def max(array, axis=None):
+    try: return array.values.max(axis)
+    except AttributeError: return array.max(axis)
 
 
 def mean(array, axis=None):
@@ -33,14 +33,14 @@ def mean(array, axis=None):
     except AttributeError: return array.mean(axis)
 
 
-def median(array):
-    try: return np.median(array.values)
-    except AttributeError: return np.median(array)
+def median(array, axis=None):
+    try: return np.median(array.values, axis)
+    except AttributeError: return np.median(array, axis)
 
 
-def std(array):
-    try: return array.values.std()
-    except AttributeError: return array.std()
+def std(array, axis=None):
+    try: return array.values.std(axis)
+    except AttributeError: return array.std(axis)
 
 
 def index(array, idx):
