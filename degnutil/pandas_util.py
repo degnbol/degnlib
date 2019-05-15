@@ -28,9 +28,9 @@ def max(array):
     except AttributeError: return array.max()
 
 
-def mean(array):
-    try: return array.values.mean()
-    except AttributeError: return array.mean()
+def mean(array, axis=None):
+    try: return array.values.mean(axis)
+    except AttributeError: return array.mean(axis)
 
 
 def median(array):

@@ -93,7 +93,7 @@ def increment(path, digits=2):
     paths = [Path(p) for p in path]
     
     for i in range(10**digits):
-        new_paths = [p.with_name("%s_%s%s" % (p.stem, str(i).rjust(digits, '0'), p.suffix)) for p in paths]
+        new_paths = [p.with_name("{}_{}{}".format(p.stem, str(i).rjust(digits, '0'), p.suffix)) for p in paths]
         if any(p.exists() for p in new_paths): continue
         
         if is_single: return new_paths[0]
@@ -113,22 +113,50 @@ def get_increment(path):
     except ValueError: return -1
 
 
-def get_highest_increment(path):
+def glob(pattern):
+    """
+    A glob that uses re regex instead of the more limited glob regex.
+    :param pattern: str pattern
+    :return: list of files.
+    """
+    return list(iglob(pattern))
+
+
+def iglob(pattern):
+    """
+    A glob that uses re regex instead of the more limited glob regex.
+    :param pattern: str pattern
+    :return: iterator of files.
+    """
+    for f in Path(pattern).parent.iterdir():
+        if re.match(pattern, str(f)): yield f
+
+
+def get_increments(unincremented):
+    """
+    Get all the increment versions of an unincremented path.
+    :param unincremented: str without increment
+    :return: list of str
+    """
+    path = Path(unincremented)
+    pattern = str(path.parent / Path(path.stem)) + "_([0-9])+" + path.suffix
+    return glob(pattern)
+
+
+def get_highest_increment(unincremented):
     """
     Return the newest increment for a filename.
     Assuming increments will be named as <path.stem>_<increment number><path.suffix>
-    :param path: string or Path that is the unincremented version
+    :param unincremented: string or Path that is the unincremented version
     :return: incremented filename of file that exists
     """
-    out = path
+    out = unincremented
     highest_inc = -1
-    path = Path(path)
-    pattern = str(path.parent / Path(path.stem)) + "_([0-9])+" + path.suffix
-    for filename in path.parent.iterdir():
-        if re.match(pattern, str(filename)):
-            inc = get_increment(filename)
-            if inc > highest_inc:
-                highest_inc = inc
-                out = filename
+    for filename in get_increments(unincremented):
+        inc = get_increment(filename)
+        if inc > highest_inc:
+            highest_inc = inc
+            out = filename
     return out
     
+
