@@ -44,7 +44,7 @@ def precision_recall_plot(prec, recall, legend):
     plt.ylim([0.0, 1.005])
     plt.xlabel('Recall')
     plt.ylabel('Precision')
-    plt.legend(loc="lower left")
+    plt.legend(loc="upper right")
 
 
 def plot(prec, recall, legend, title, path=None):
