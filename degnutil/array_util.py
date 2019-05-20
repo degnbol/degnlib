@@ -248,6 +248,19 @@ def nonzero_mean(arr, axis=None):
     return nominator / denominator
 
 
+def nandiv(nominator, denominator, nan=0):
+    """
+    numpy division where divisions returning nan instead returns a non-nan value.
+    :param nominator: 
+    :param denominator: 
+    :param nan: value to get instead of nan
+    :return: nominator / denominator
+    """
+    idx = denominator == 0
+    denominator[idx] = 1
+    out = nominator / denominator
+    out[idx] = nan
+    return out
 
 
 

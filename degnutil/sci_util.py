@@ -2,10 +2,11 @@
 import numpy as np
 from scipy.stats import truncnorm
 from sklearn.utils.extmath import stable_cumsum
-from sklearn.metrics.ranking import roc_curve
+from sklearn.metrics.ranking import roc_curve, precision_recall_curve
 from scipy.integrate.odepack import ODEintWarning
 from scipy import interp
 import warnings
+from degnutil import array_util as ar
 
 
 """
@@ -34,6 +35,19 @@ def roc_micro(y_true, y_score, drop_intermediate=True):
     return roc_curve(y_true, y_score, drop_intermediate=drop_intermediate)
 
 
+def precision_recall_micro(y_true, y_score):
+    """
+    A micro average ROC calculation for averaging two boolean classifications.
+    we use sign of y_true as -1=class 1, 0=no class, 1=class 2 
+    :param y_true: 
+    :param y_score: 
+    :return: fpr, tpr, thres
+    """
+    y_true = np.concatenate((y_true < 0, y_true > 0))
+    y_score = np.concatenate((-y_score, y_score))
+    return precision_recall_curve(y_true, y_score)
+
+
 def roc_macro(y_true, y_score, drop_intermediate=True):
     """
     A macro average ROC calculation for averaging two boolean classifications.
@@ -48,9 +62,36 @@ def roc_macro(y_true, y_score, drop_intermediate=True):
     
     fpr = np.unique(np.concatenate((fpr_neg, fpr_pos)))
     # interpolate all ROC curves at these points and average
-    tpr = (interp(fpr, fpr_neg, tpr_neg) + interp(fpr, fpr_neg, tpr_neg)) / 2
+    tpr = (interp(fpr, fpr_neg, tpr_neg) + interp(fpr, fpr_pos, tpr_pos)) / 2
     return fpr, tpr
- 
+
+
+def precision_recall_macro(y_true, y_score):
+    """
+    A macro average ROC calculation for averaging two boolean classifications.
+    we use sign of y_true as -1=class 1, 0=no class, 1=class 2 
+    :param y_true: 
+    :param y_score: 
+    :return: fpr, tpr
+    """
+    prec_neg, recall_neg, _ = precision_recall_curve(y_true < 0, -y_score)
+    prec_pos, recall_pos, _ = precision_recall_curve(y_true > 0, y_score)
+    
+    prec = np.unique(np.concatenate((prec_neg, prec_pos)))
+    recall = (interp(prec, prec_neg, recall_neg) + interp(prec, prec_pos, recall_pos)) / 2
+    
+    return prec, recall
+
+
+def f1(prec, recall):
+    """
+    Get the F1 score of a classifier.
+    https://en.wikipedia.org/wiki/F1_score
+    :param prec: 1D precisions
+    :param recall: 1D recalls
+    :return: f1-score 
+    """
+    return ar.nandiv(2 * prec * recall, prec + recall).mean()
 
 
 def roc_curve_sign(y_true, y_score, drop_intermediate=True):

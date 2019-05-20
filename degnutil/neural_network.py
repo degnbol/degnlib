@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import numpy as np
 from utilities import design as de
-from degnlib.degnutil import string_util as st, math_util as ma
+from degnutil import string_util as st, math_util as ma
 
 """
 This script is for neural network methods, e.g. code for batch sizes and train procedures.
