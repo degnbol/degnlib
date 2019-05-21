@@ -83,9 +83,9 @@ def main(args):
         recalls += recall
         if len(prec) == 1: legends.append(legend)
         else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro", "abs"]]
-    
-    for prec, recall in zip(precs, recalls): print(AUC(recall, prec))
+
     plot(precs, recalls, legends, args.title, args.outfile)
+    for prec, recall in zip(precs, recalls): print(AUC(recall, prec))
 
 
 if __name__ == '__main__':
