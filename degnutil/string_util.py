@@ -43,6 +43,24 @@ def parse_value(v):
     except (ValueError, TypeError): return v
 
 
+def parse(v):
+    """
+    Parse some value that might be a lot of things.
+    
+    Examples:
+    "True" -> True
+    "4.0" -> 4.0
+    "4" -> 4
+    np.asarray([[3]]) -> 3
+    "hi" -> "hi"
+    :param v: 
+    :return: 
+    """
+    if v == "True": return True
+    if v == "False": return False
+    return parse_value(v)
+
+
 def seconds_to_string(seconds):
     """
     Convert a number of seconds to a formatted string representation
