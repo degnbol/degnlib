@@ -23,6 +23,8 @@ def get_parser():
                         help="The submission is run from here and files are saved here. "
                              "Relative paths in command is relative to this. "
                              "Default is current directory.")
+    parser.add_argument("-wait", "--wait-for", type=int, 
+                        help="Provide a job ID for another job to wait for its successful completion.")
     argue.force(parser, help="By default file names are incremented, set this to overwrite.")
     argue.quiet(parser)
     argue.verbose(parser)
@@ -89,16 +91,18 @@ qsub_lines = [
     '{command}']
 
 
-def get_qsub(**kwargs):
+def get_qsub(lines, **kwargs):
     """
     Format the qsub string and be flexible about the values given.
+    :param lines: list of strings with {keyword} notations for the string formatter to recognize
     :param kwargs: keywords that can be used to format the qsub string
     :return: qsub string
     """
     if "walltime" not in kwargs: kwargs["walltime"] = st.time_to_string(**kwargs)
     # format works with Path
     kwargs["workdir"] = Path(kwargs["workdir"]).absolute() if "workdir" in kwargs else Path.cwd()
-    return "\n".join(qsub_lines).format(**kwargs) + "\n"
+    
+    return "\n".join(lines).format(**kwargs) + "\n"
 
 
 def submit(path):
@@ -119,8 +123,13 @@ def submit(path):
 def main():
     args = get_args()
     io.log.info("args: {}".format(str(args)))
+    
+    lines = qsub_lines[:2]
+    if args.wait_for: lines += ['#PBS -W depend=afterok:{wait_for}']
+    lines += qsub_lines[2:]
+    
     qsub_path, out_path, err_path = get_submission_paths(args.workdir, args.name)
-    qsub_string = get_qsub(**vars(args), account=account)
+    qsub_string = get_qsub(lines, **vars(args), account=account)
     io.log.info("write qsub {}".format(qsub_path))
     Path(qsub_path).write_text(qsub_string)
     io.log.info("submit qsub")
