@@ -137,7 +137,7 @@ def train(model, inputs, optimizer, epochs, n_prints=20, start_epoch=0):
     return pd.DataFrame(outputs)
 
 
-def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start_epoch=0):
+def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start_epoch=0, extra=None):
     """
     Run training loop with no batch.
     :param model: Function to call given data and trainable weight(s) that returns loss and mse.
@@ -147,6 +147,7 @@ def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start
     :param batch_size: int number of datapoints per gradient descent step
     :param n_prints: number of times to print a line for status.
     :param start_epoch: epoch to count relative from.
+    :param extra: function returning dict for extra outputs per print. The function is evaluated for each print.
     :return: table with outputs from the training
     """
 
@@ -176,6 +177,8 @@ def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start
                 "std": np.sqrt(mses).mean(),
                 "time": time.time() - start_time,
             }
+            if extra is not None: output = {**output, **extra()}
+            
             print_train(output)
             outputs.append(output)
             costs, mses = [], []
