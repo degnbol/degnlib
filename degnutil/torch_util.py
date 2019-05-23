@@ -19,7 +19,10 @@ def tensor(arr, requires_grad=False):
     :param requires_grad: If gradients should be described for the tensor so we can train it
     :return: 
     """
-    return tc.tensor(ar.fl(arr), requires_grad=requires_grad)
+    try: return tc.tensor(ar.fl(arr), requires_grad=requires_grad)
+    except (ValueError, TypeError):
+        # assume pandas
+        return tc.tensor(ar.fl(arr.values), requires_grad=requires_grad)
 
 
 def toarray(tensor):

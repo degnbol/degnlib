@@ -75,6 +75,7 @@ def shortest_match_prefix(prefix, paths=None):
     :return: list of string path(s)
     """
     paths = match_prefix(prefix, paths)
+    if len(paths) == 0: raise FileNotFoundError("No files matched the given prefix")
     if len(paths) == 1: return paths
     # find best matches (shortest matches)
     stem_lens = [len(p.stem) for p in paths]
