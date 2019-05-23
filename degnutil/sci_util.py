@@ -200,28 +200,28 @@ def odeint_filter(function, *args):
         return "Excess work" in str(msg)
     
     with warnings.catch_warnings(record=True) as ws:
-        warnings.simplefilter("error")
+        # warnings.simplefilter("error")
         try:
             print("trying")
             out = function(*args)
         except AssertionError:
             print("assertion error. give up")
             return
-        except ODEintWarning as w:
-            print("there was a ODEintWarning")
-            if excess_work(w):
-                print("it was excess work")
-                # restart and go through with the excess work while recording warnings
-                warnings.simplefilter("always")
-                try:
-                    print("trying again")
-                    out = function(*args)
-                except AssertionError:
-                    print("assertion error 2nd. give up")
-                    return
-            else:
-                print("it was NOT excess work. give up")
-                return
+        # except ODEintWarning as w:
+        #     print("there was a ODEintWarning")
+        #     if excess_work(w):
+        #         print("it was excess work")
+        #         # restart and go through with the excess work while recording warnings
+        #         warnings.simplefilter("always")
+        #         try:
+        #             print("trying again")
+        #             out = function(*args)
+        #         except AssertionError:
+        #             print("assertion error 2nd. give up")
+        #             return
+        #     else:
+        #         print("it was NOT excess work. give up")
+        #         return
         
         print("looking for recorded warnings")
         for w in ws:
