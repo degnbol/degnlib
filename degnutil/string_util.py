@@ -77,7 +77,8 @@ def time_to_string(**kwargs):
     :param kwargs: keywords given maybe including time keywords
     :return: string describing delta time
     """
-    return str(timedelta(**{k: kwargs.get(k, 0) for k in ["seconds", "minutes", "hours"]}))
+    time = str(timedelta(**{k: kwargs.get(k, 0) for k in ["seconds", "minutes", "hours"]}))
+    return time.replace(" days, ", ":")
     
 
 def join(a, sep):
