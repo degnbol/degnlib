@@ -7,9 +7,9 @@ import os, sys
 # they are canceled individually so it does not matter if all given are still active
 
 for line in sys.stdin:
-    l = line.strip().split('\t .')
-    if len(l[0]) != 8: continue
-    try: job = int(l[0])
+    l0 = line.strip().split()[0].split('.')[0]
+    if len(l0) != 8: continue
+    try: int(l0)
     except ValueError: continue
-    else: os.system('canceljob ' + l[0])
+    else: os.system('canceljob ' + l0)
 
