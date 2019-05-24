@@ -25,6 +25,12 @@ def get_parser():
                              "Default is current directory.")
     parser.add_argument("-wait", "--wait-for", type=int, 
                         help="Provide a job ID for another job to wait for its successful completion.")
+    parser.add_argument("-rep", "--repeat", type=int, 
+                        help="Create a job array by setting a number of times the job should be repeated. "
+                             "The variable $PBS_ARRAYID will be different from each job and run from 0 to the given value minus 1.")
+    parser.add_argument("-max", "--max-jobs", type=int, default=10, 
+                        help="Maximum number of this job running in parallel. "
+                             "Only applicable for array jobs set with -rep/--repeat argument.")
     argue.force(parser, help="By default file names are incremented, set this to overwrite.")
     argue.quiet(parser)
     argue.verbose(parser)
@@ -126,6 +132,9 @@ def main():
     
     lines = qsub_lines[:2]
     if args.wait_for: lines += ['#PBS -W depend=afterok:{wait_for}']
+    if args.repeat:
+        args.repeat -= 1  # make sure to run to 1 less than the specified number of repeats
+        lines += ['#PBS -t 0-{repeat}%{max_jobs}']
     lines += qsub_lines[2:]
     
     qsub_path, out_path, err_path = get_submission_paths(args.workdir, args.name)
