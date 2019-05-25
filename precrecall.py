@@ -17,11 +17,16 @@ def get_parser():
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title")
     parser.add_argument("-legend", "--legend", default=[''], nargs="*", help="Legend text for each curve.")
+    parser.add_argument("-size", "--size", type=int, nargs="+", default=[5, 5], help="Size of figure in inches.")
     return parser
     
     
 def get_args():
-    return get_parser().parse_args()
+    args = get_parser().parse_args()
+    if len(args.size) == 1: args.size = [args.size, args.size]
+    elif len(args.size) > 2: 
+        raise argparse.ArgumentTypeError("Only 1 or 2 values accepted for -size/--size.")
+    return args
 
 
 def precision_recall_plot(prec, recall, legend):
@@ -47,8 +52,8 @@ def precision_recall_plot(prec, recall, legend):
     plt.legend(loc="upper right")
 
 
-def plot(prec, recall, legend, title, path=None):
-    plt.figure()
+def plot(prec, recall, legend, title, path=None, size=(5, 5)):
+    plt.figure(figsize=size)
     precision_recall_plot(prec, recall, legend)
     if title is not None: plt.title(title)
     if path is None: plt.show()
@@ -84,7 +89,7 @@ def main(args):
         if len(prec) == 1: legends.append(legend)
         else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro", "abs"]]
 
-    plot(precs, recalls, legends, args.title, args.outfile)
+    plot(precs, recalls, legends, args.title, args.outfile, args.size)
     for prec, recall in zip(precs, recalls): print(AUC(recall, prec))
 
 
