@@ -177,7 +177,7 @@ def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start
         if epoch in print_epochs:
             output = {
                 "epoch": epoch,
-                "cost": costs.mean(),
+                "cost": np.mean(costs),
                 "std": np.sqrt(mses).mean(), 
                 "time": time.time() - start_time,
             }
