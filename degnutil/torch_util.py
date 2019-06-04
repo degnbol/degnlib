@@ -166,6 +166,7 @@ def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start
         # train on each batch
         for batch in neu.yield_batch(*inputs, batch_size=batch_size, axis=1):
             optimizer.zero_grad()
+            # mse= mean squared error, so it makes the most sense to have it be the mean over all the squared errors.
             cost, mse = model(*batch)
             cost.backward()
             optimizer.step()
@@ -176,8 +177,8 @@ def train_batch(model, inputs, optimizer, epochs, batch_size, n_prints=20, start
         if epoch in print_epochs:
             output = {
                 "epoch": epoch,
-                "cost": np.sqrt(costs).mean(),
-                "std": np.sqrt(mses).mean(),
+                "cost": costs.mean(),
+                "std": np.sqrt(mses).mean(), 
                 "time": time.time() - start_time,
             }
             if extra is not None: output = {**output, **extra()}
