@@ -34,15 +34,26 @@ def l2(arr):
     return (arr ** 2).sum()
 
 
-def michaelis_menten(arr, K_M=0.5):
+def mm_norm(arr, K_M=0.5):
     """
     Michaelis-Menten inspired l-norm.
     :param arr: array or tensor
     :param K_M: decides steepness. It holds michaelis_menten(K_M) = 0.5
     :return: float
     """
+    return michaelis_menten(arr, K_M).sum()
+
+
+def michaelis_menten(arr, K_M=0.5):
+    """
+    Michaelis-Menten function.
+    :param arr: array or tensor
+    :param K_M: decides steepness. It holds michaelis_menten(K_M) = 0.5
+    :return: array or tensor of same shape as arr
+    """
     arr = abs(arr)
-    return (arr / (K_M + arr)).sum()
+    return arr / (K_M + arr)
+
 
 
 def logFC(wt, obs):
