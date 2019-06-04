@@ -96,7 +96,7 @@ def parse_optim(name):
     raise AttributeError("No such optim func found.")
 
 
-def train(model, inputs, optimizer, epochs, n_prints=20, start_epoch=0):
+def train(model, inputs, optimizer, epochs, n_prints=20, start_epoch=0, extra=None):
     """
     Run training loop with no batch.
     :param model: Function to call given data and trainable weight(s) that returns loss and mse.
@@ -105,6 +105,7 @@ def train(model, inputs, optimizer, epochs, n_prints=20, start_epoch=0):
     :param epochs: int number of epochs to train for
     :param n_prints: number of times to print a line for status.
     :param start_epoch: epoch to count relative from.
+    :param extra: function returning dict for extra outputs per print. The function is evaluated for each print.
     :return: table with outputs from the training
     """
     
@@ -133,6 +134,8 @@ def train(model, inputs, optimizer, epochs, n_prints=20, start_epoch=0):
                 "std": np.sqrt(mses).mean(),
                 "time": time.time() - start_time,
             }
+            if extra is not None: output = {**output, **extra()}
+            
             print_train(output)
             outputs.append(output)
             costs, mses = [], []
