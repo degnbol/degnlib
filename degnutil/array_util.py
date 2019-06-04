@@ -81,13 +81,24 @@ def invwhere(index, length, dtype=bool):
     return out
 
 
-def normal_matrix(matrix):
+def normal_masked(matrix):
     """Create a matrix with normal random values using param matrix as mask."""
     matrix = np.asarray(matrix, dtype=bool)
     std = 1. / math.sqrt(matrix.shape[0] * matrix.shape[1])
     out = np.random.normal(scale=std, size=matrix.shape)
     out[~matrix] = 0
     return np.asarray(out, dtype='float32')
+
+
+def noise(n, m=None):
+    """
+    Simply a matrix of random normal values where std decreases with size.
+    :param n: size of axis 0 of the array
+    :param m: size of axis 1 of the array, default to n
+    :return: array with gaussian distributed random values
+    """
+    if m is None: m = n
+    return fl(np.random.normal(scale=1. / np.sqrt(n * m), size=(n, m)))
 
 
 def inv(arr):
