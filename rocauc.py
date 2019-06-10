@@ -3,7 +3,7 @@
 import numpy as np
 import argparse
 from sklearn.metrics import auc as AUC, roc_curve, roc_auc_score
-from degnutil import read_write as rw, pandas_util as panda, sci_util as sci, array_util as ar
+from degnutil import read_write as rw, pandas_util as panda, sci_util as sci, array_util as ar, plot_util as plo
 
 
 def get_parser():
@@ -34,12 +34,16 @@ def ROC_plot(fpr, tpr, legend):
     if ar.ndim(fpr) == 1: fpr = [fpr]
     if ar.ndim(tpr) == 1: tpr = [tpr]
     if ar.ndim(legend) == 0: legend = [legend]
-    
-    colors = ['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'blue', 'black']
+
+    unique, unique_index, unique_inverse = np.unique(legend, return_index=True, return_inverse=True)
+    legend, colors = plo.unique_legends(legend)
+    aucs = np.asarray([AUC(_fpr, _tpr) for _fpr, _tpr in zip(fpr, tpr)])
+    for i in range(len(unique)):
+        legend[unique_index[i]] += ' (area={:0.3f})'.format(aucs[unique_inverse == i].mean())
     
     for _fpr, _tpr, _legend, color in zip(fpr, tpr, legend, colors):
-        auc = AUC(_fpr, _tpr)
-        plt.plot(_fpr, _tpr, color=color, label=_legend + ' (area={:0.3f})'.format(auc))
+        plt.plot(_fpr, _tpr, color=color, label=_legend)
+    
     plt.plot([0, 1], [0, 1], color='grey', linestyle='--')
     plt.xlim([0.0, 1.0])
     plt.ylim([0.0, 1.005])

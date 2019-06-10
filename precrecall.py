@@ -4,7 +4,7 @@ import numpy as np
 import argparse
 from sklearn.metrics import precision_recall_curve, auc as AUC
 from rocauc import read, y_true_y_score
-from degnutil import sci_util as sci, array_util as ar
+from degnutil import array_util as ar, plot_util as plo
 
 
 def get_parser():
@@ -12,11 +12,13 @@ def get_parser():
         description="Plot precision-recall curve and get average precision-recall score.")
     parser.add_argument("path", nargs="+", 
                         help="Single file with column y_true and y_score or an even number of files "
-                             "where the first files half of files have y_true for different curves "
+                             "where the first half of files have y_true for different curves "
                              "and the last half the corresponding y_scores.")
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title")
-    parser.add_argument("-legend", "--legend", default=[''], nargs="*", help="Legend text for each curve.")
+    parser.add_argument("-leg", "--legend", default=[''], nargs="*", 
+                        help="Legend text for each curve. "
+                             "If legend text are the same for some curves they are given the same color and a single shared legend.")
     parser.add_argument("-size", "--size", type=int, nargs="+", default=[5, 5], help="Size of figure in inches.")
     return parser
     
@@ -34,14 +36,15 @@ def precision_recall_plot(prec, recall, legend):
     Plot ROC curves.
     :param prec: false positive rates or list of them
     :param recall: true positive rates or list of them
-    :param legend: legend text or list of legend texts
+    :param legend: legend text or list of legend texts.
+    If legend text are the same for some curves they are given the same color and a single shared legend
     :return: 
     """
     if ar.ndim(prec) == 1: prec = [prec]
     if ar.ndim(recall) == 1: recall = [recall]
     if ar.ndim(legend) == 0: legend = [legend]
-    
-    colors = ['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'blue', 'black']
+
+    legend, colors = plo.unique_legends(legend)
     
     for _prec, _recall, _legend, color in zip(prec, recall, legend, colors):
         plt.step(_recall, _prec, color=color, label=_legend)
@@ -73,8 +76,8 @@ def precision_recalls(y_true, y_score):
     if not np.any(y_true < 0): return zip(*[precision_recall_curve(y_true, y_score)[:2]])
     return zip(*[precision_recall_curve(y_true < 0, -y_score)[:2],
                  precision_recall_curve(y_true > 0, y_score)[:2],
-                 sci.precision_recall_macro(y_true, y_score)[:2],
-                 sci.precision_recall_micro(y_true, y_score)[:2],
+                 # sci.precision_recall_macro(y_true, y_score)[:2],
+                 # sci.precision_recall_micro(y_true, y_score)[:2],
                  precision_recall_curve(abs(y_true), abs(y_score))[:2],])
 
 
@@ -87,7 +90,7 @@ def main(args):
         precs += prec
         recalls += recall
         if len(prec) == 1: legends.append(legend)
-        else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro", "abs"]]
+        else: legends += [legend + " " + l for l in ["neg", "pos", "abs"]]
 
     plot(precs, recalls, legends, args.title, args.outfile, args.size)
     for prec, recall in zip(precs, recalls): print(AUC(recall, prec))
