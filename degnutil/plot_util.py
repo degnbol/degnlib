@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import numpy as np
 
-palette = np.asarray(['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'gold', 'blue', 'black'])
+palette = np.asarray(['darkorange', 'navy', 'forestgreen', 'maroon', 'purple', 'red', 'gold', 'blue', 'lime', 'deepskyblue', 'black'])
 
 def unique_legends(legends):
     """
