@@ -15,7 +15,7 @@ def get_parser():
                              "and the last half the corresponding y_scores.")
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title", default="ROC")
-    parser.add_argument("-legend", "--legend", default=['ROC curve'], nargs="*", help="Legend text for each curve.")
+    parser.add_argument("-legend", "--legend", default=[''], nargs="*", help="Legend text for each curve.")
     return parser
     
     
@@ -40,22 +40,25 @@ def ROC_plot(fpr, tpr, legend):
     aucs = np.asarray([AUC(_fpr, _tpr) for _fpr, _tpr in zip(fpr, tpr)])
     for i in range(len(unique)):
         legend[unique_index[i]] += ' (area={:0.3f})'.format(aucs[unique_inverse == i].mean())
+
+    plt.plot([0, 1], [0, 1], color='grey', linestyle='--')
     
     for _fpr, _tpr, _legend, color in zip(fpr, tpr, legend, colors):
         plt.plot(_fpr, _tpr, color=color, label=_legend)
     
-    plt.plot([0, 1], [0, 1], color='grey', linestyle='--')
-    plt.xlim([0.0, 1.0])
-    plt.ylim([0.0, 1.005])
+    pad = 0.005
+    plt.xlim([0 - pad, 1 + pad])
+    plt.ylim([0 - pad, 1 + pad])
     plt.xlabel('False positive rate')
     plt.ylabel('True positive rate')
     plt.legend(loc="lower right")
 
 
 def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None):
-    plt.figure()
+    plt.figure(figsize=(3.5, 3.5))
     ROC_plot(fpr, tpr, legend)
     plt.title(title)
+    plt.tight_layout()
     if path is None: plt.show()
     else:
         plt.savefig(path)
@@ -83,8 +86,8 @@ def ROCs(y_true, y_score):
     if not np.any(y_true < 0): return zip(*[roc_curve(y_true, y_score)[:2]])
     return zip(*[roc_curve(y_true < 0, -y_score)[:2],
                  roc_curve(y_true > 0, y_score)[:2],
-                 sci.roc_macro(y_true, y_score)[:2],
-                 sci.roc_micro(y_true, y_score)[:2],
+                 # sci.roc_macro(y_true, y_score)[:2],
+                 # sci.roc_micro(y_true, y_score)[:2],
                  roc_curve(abs(y_true), abs(y_score))[:2],])
 
 
@@ -127,7 +130,7 @@ def main(args):
         fprs += fpr
         tprs += tpr
         if len(fpr) == 1: legends.append(legend)
-        else: legends += [legend + " " + l for l in ["neg", "pos", "macro", "micro", "abs"]]
+        else: legends += [legend + " " + l for l in ["neg", "pos", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
     plot(fprs, tprs, legends, args.title, args.outfile)
