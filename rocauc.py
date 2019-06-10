@@ -16,6 +16,7 @@ def get_parser():
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title", default="ROC")
     parser.add_argument("-legend", "--legend", default=[''], nargs="*", help="Legend text for each curve.")
+    parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
     return parser
     
     
@@ -39,7 +40,7 @@ def ROC_plot(fpr, tpr, legend):
     legend, colors = plo.unique_legends(legend)
     aucs = np.asarray([AUC(_fpr, _tpr) for _fpr, _tpr in zip(fpr, tpr)])
     for i in range(len(unique)):
-        legend[unique_index[i]] += ' (area={:0.3f})'.format(aucs[unique_inverse == i].mean())
+        legend[unique_index[i]] += ' (AUC={:0.3f})'.format(aucs[unique_inverse == i].mean())
 
     plt.plot([0, 1], [0, 1], color='grey', linestyle='--')
     
@@ -54,8 +55,8 @@ def ROC_plot(fpr, tpr, legend):
     plt.legend(loc="lower right")
 
 
-def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None):
-    plt.figure(figsize=(3.5, 3.5))
+def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None, size=3.5):
+    plt.figure(figsize=(size, size))
     ROC_plot(fpr, tpr, legend)
     plt.title(title)
     plt.tight_layout()
@@ -133,7 +134,7 @@ def main(args):
         else: legends += [legend + " " + l for l in ["neg", "pos", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
-    plot(fprs, tprs, legends, args.title, args.outfile)
+    plot(fprs, tprs, legends, args.title, args.outfile, args.size)
 
 
 if __name__ == '__main__':
