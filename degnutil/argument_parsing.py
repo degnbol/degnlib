@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # coding=utf-8
+import sys
 import argparse
 from shlex import split as shell_split
 import logging
@@ -141,4 +142,13 @@ def nproc(parser, default=None):
             help += " Default=1."
         
     parser.add_argument("-np", "--nproc", type=int, default=default, help=help)
+
+
+def infile(parser, help="Input file, default is stdin."):
+    parser.add_argument('infile', nargs='?', type=argparse.FileType('r'), default=sys.stdin, help=help)
+
+
+def outfile(parser, help="Output file, default is stdout."):
+    parser.add_argument('outfile', nargs='?', type=argparse.FileType('w'), default=sys.stdout, help=help)
+
 

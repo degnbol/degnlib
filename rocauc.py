@@ -17,6 +17,7 @@ def get_parser():
     parser.add_argument("-title", "--title", default="ROC")
     parser.add_argument("-legend", "--legend", default=[''], nargs="*", help="Legend text for each curve.")
     parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
+    parser.add_argument("-mask", "--mask", nargs="*", help="File with 1s and 0s on each line indicating rows to use.")
     return parser
     
     
@@ -118,12 +119,33 @@ def read(paths):
     elif len(arrays) % 2 != 0:
         raise argparse.ArgumentTypeError("Only supporting 1 input file or even number of input files.")
     else:
-        arrays = [np.asarray(a).ravel() for a in arrays]
+        arrays = [np.asarray(a) for a in arrays]
         return arrays[:len(arrays)//2], arrays[len(arrays)//2:]
+
+
+def mask(arrays, masks):
+    """
+    mask rows in arrays
+    :param arrays: 
+    :param masks: 
+    :return: 
+    """
+    # if one mask provided, it is used for all
+    if len(masks) == 1: masks = [masks[0] for _ in arrays]
+    return [a[m == 1] for a, m in zip(arrays, masks)]
 
 
 def main(args):
     y_trues, y_scores = read(args.path)
+    
+    # mask rows if mask(s) given
+    masks = [np.asarray(rw.read_array(p)) for p in args.mask]
+    y_trues = mask(y_trues, masks)
+    y_scores = mask(y_scores, masks)
+    
+    # flatten
+    y_trues = [a.ravel() for a in y_trues]
+    y_scores = [a.ravel() for a in y_scores]
     
     fprs, tprs, legends = [], [], []
     for y_true, y_score, legend in zip(y_trues, y_scores, args.legend):
