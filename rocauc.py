@@ -15,14 +15,23 @@ def get_parser():
                              "and the last half the corresponding y_scores.")
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title", default="ROC")
-    parser.add_argument("-legend", "--legend", default=[''], nargs="*", help="Legend text for each curve.")
+    parser.add_argument("-legend", "--legend", default=[''], nargs="*", 
+                        help="Legend text for each curve. "
+                             "If only one (or none) is provided, all data will be given the same color and legend.")
     parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
     parser.add_argument("-mask", "--mask", nargs="*", help="File with 1s and 0s on each line indicating rows to use.")
     return parser
     
     
 def get_args():
-    return get_parser().parse_args()
+    args = get_parser().parse_args()
+    if len(args.legend) == 1 and len(args.path) > 1:
+        args.legend = [args.legend[0] for _ in range(len(args.path) // 2)]
+    
+    if len(args.legend) * 2 != len(args.path):
+        raise argparse.ArgumentTypeError("Incorrect number of legend texts or paths")
+        
+    return args
 
 
 def ROC_plot(fpr, tpr, legend):
@@ -139,9 +148,10 @@ def main(args):
     y_trues, y_scores = read(args.path)
     
     # mask rows if mask(s) given
-    masks = [np.asarray(rw.read_array(p)) for p in args.mask]
-    y_trues = mask(y_trues, masks)
-    y_scores = mask(y_scores, masks)
+    if args.mask is not None:
+        masks = [np.asarray(rw.read_array(p)) for p in args.mask]
+        y_trues = mask(y_trues, masks)
+        y_scores = mask(y_scores, masks)
     
     # flatten
     y_trues = [a.ravel() for a in y_trues]
