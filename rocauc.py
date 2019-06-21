@@ -165,7 +165,7 @@ def main(args):
         fprs += fpr
         tprs += tpr
         if len(fpr) == 1: legends.append(legend)
-        else: legends += [legend + " " + l for l in ["neg", "pos", "abs"]]
+        else: legends += [(legend + " " + l).strip() for l in ["neg", "pos", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
     plot(fprs, tprs, legends, args.title, args.outfile, args.size, args.transparency)
