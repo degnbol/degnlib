@@ -20,6 +20,8 @@ def get_parser():
                              "If only one (or none) is provided, all data will be given the same color and legend.")
     parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
     parser.add_argument("-mask", "--mask", nargs="*", help="File with 1s and 0s on each line indicating rows to use.")
+    parser.add_argument("-trans", "--transparency", type=float, default=1, 
+                        help="Get transparency by setting the amount of opaqueness where 1 is opaque and 0 is transparent.")
     return parser
     
     
@@ -34,7 +36,7 @@ def get_args():
     return args
 
 
-def ROC_plot(fpr, tpr, legend):
+def ROC_plot(fpr, tpr, legend, alpha=1):
     """
     Plot ROC curves.
     :param fpr: false positive rates or list of them
@@ -55,7 +57,7 @@ def ROC_plot(fpr, tpr, legend):
     plt.plot([0, 1], [0, 1], color='grey', linestyle='--')
     
     for _fpr, _tpr, _legend, color in zip(fpr, tpr, legend, colors):
-        plt.plot(_fpr, _tpr, color=color, label=_legend)
+        plt.plot(_fpr, _tpr, color=color, label=_legend, alpha=alpha)
     
     pad = 0.005
     plt.xlim([0 - pad, 1 + pad])
@@ -65,9 +67,9 @@ def ROC_plot(fpr, tpr, legend):
     plt.legend(loc="lower right")
 
 
-def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None, size=3.5):
+def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None, size=3.5, alpha=1):
     plt.figure(figsize=(size, size))
-    ROC_plot(fpr, tpr, legend)
+    ROC_plot(fpr, tpr, legend, alpha)
     plt.title(title)
     plt.tight_layout()
     if path is None: plt.show()
@@ -166,7 +168,7 @@ def main(args):
         else: legends += [legend + " " + l for l in ["neg", "pos", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
-    plot(fprs, tprs, legends, args.title, args.outfile, args.size)
+    plot(fprs, tprs, legends, args.title, args.outfile, args.size, args.transparency)
 
 
 if __name__ == '__main__':
