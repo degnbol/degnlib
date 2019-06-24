@@ -5,8 +5,8 @@
 # ./perdir.sh '*/' 'ls *'
 start_dir=$PWD
 for dir in $1; do
-echo $dir
-cd $dir
+echo "$dir"
+cd "$dir"
 eval $2
-cd $start_dir
+cd "$start_dir"
 done
