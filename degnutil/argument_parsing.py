@@ -145,10 +145,9 @@ def nproc(parser, default=None):
 
 
 def infile(parser, help="Input file, default is stdin."):
-    parser.add_argument('infile', nargs='?', type=argparse.FileType('r'), default=sys.stdin, help=help)
+    parser.add_argument('infile', nargs='?', default=sys.stdin, help=help)
 
 
 def outfile(parser, help="Output file, default is stdout."):
-    parser.add_argument('outfile', nargs='?', type=argparse.FileType('w'), default=sys.stdout, help=help)
-
+    parser.add_argument('outfile', nargs='?', default=sys.stdout, help=help)
 

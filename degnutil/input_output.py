@@ -6,6 +6,7 @@ import re
 import subprocess
 import shutil
 import logging
+import random
 from degnutil import string_util as st
 from degnutil.get_key import getch
 
@@ -157,3 +158,35 @@ def remove_stdout():
     """
     sys.stdout = open(os.devnull, 'w')
 
+
+def save_stream(stream):
+    """
+    In cases where files are read multiples times you can run into issues when piping,
+    since stdin is a stream that unlike normal files can only be read once,
+    and is not read from the first line if closed and reopened but instead continues where it was left off.
+    To manage this, this function can be used to check if infile name is stdin and in that case save it to /tmp memory
+    and use that instead as the new infname.
+    Use it when you have written a function that you would like to be able to handle stdin,
+    but you are reading the infile multiple times.
+    :return: string name of path, i.e. "/tmp/stream_<random number>"
+    """
+    memory_filename = "/tmp/stream_" + str(random.randint(0, 999999))
+    with open(memory_filename, 'w') as memory_file:
+        memory_file.write(stream.read())
+    return memory_filename
+
+
+def is_stdin(stream_or_path):
+    """
+    Return if stream_or_path is a stdin stream. 
+    Works for sys.stdin and "/dev/stdin"
+    :param stream_or_path: 
+    :return: bool
+    """
+    return "stdin" in str(stream_or_path)
+
+
+def save_if_stream(stream_or_path):
+    if is_stdin(stream_or_path):
+        return save_stream(stream_or_path)
+    return stream_or_path

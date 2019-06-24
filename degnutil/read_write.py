@@ -3,22 +3,24 @@ import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from degnutil import string_util as st
+from degnutil import string_util as st, input_output as io
 
 """
 This script is for reading and writing to files. 
 It is not meant to be run on its own, but rather support other scripts.
 """
 
-def read_array(path, sep=None):
+def read_array(stream_or_path, sep=None):
     """
     General function that reads arrays whether or not they have a certain delimiter, an index and header.
     NOTE: If the array has accidental spaces at the end of some lines it will fail to be read as numpy and will be read as pandas 
     where an extra column will be made with NaNs.
-    :param path: string or Path
+    :param stream_or_path: string or Path or sys.stdin
     :param sep: separator character
     :return: pandas array if there are named columns/rows or numpy array otherwise
     """
+    # if stdin, move to memory
+    path = io.save_if_stream(stream_or_path)
     # simple int matrix with whitespace delimiter
     try: return np.loadtxt(path, dtype=int)
     except ValueError: pass
@@ -161,3 +163,8 @@ def read_class(path):
     import pickle
     with open(path, 'rb') as fh:
         return pickle.load(fh)
+
+
+
+
+
