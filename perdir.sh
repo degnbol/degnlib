@@ -2,7 +2,7 @@
 # perform code from inside multiple dirs.
 # the path variable $dir will be available.
 # example with correct quoting use:
-# ./perdir.sh "*/" 'ls *'
+# ./perdir.sh '*/' 'ls *'
 start_dir=$PWD
 for dir in $1; do
 echo $dir
