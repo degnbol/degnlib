@@ -151,3 +151,12 @@ class Edit:
         self.outfile.__exit__(exc_type, exc_val, exc_tb)
 
 
+def write_class(class_instance, path):
+    import pickle
+    with open(path, 'wb') as fh:
+        pickle.dump(class_instance, fh)
+
+def read_class(path):
+    import pickle
+    with open(path, 'rb') as fh:
+        return pickle.load(fh)
