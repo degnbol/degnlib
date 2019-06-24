@@ -151,3 +151,4 @@ def infile(parser, help="Input file, default is stdin."):
 def outfile(parser, help="Output file, default is stdout."):
     parser.add_argument('outfile', nargs='?', default=sys.stdout, help=help)
 
+# todo: combine infile and outfile so e.g. "cat inf | script.py outf" will work
