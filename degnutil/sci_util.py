@@ -210,10 +210,10 @@ def odeint_filter(function, *args):
         
         print("looking for recorded warnings")
         for w in ws:
-            print("here's a recorded warning", w)
+            print("here's a recorded warning:", w)
             # bad configuration of network except for excess work that might just be due to slow convergence
             if w.category == ODEintWarning and not excess_work(w.message):
-                print("there was an ODE int warning recorded that was not excess work")
+                print("there was an ODE int warning recorded that was NOT excess work")
                 return
 
     return out
