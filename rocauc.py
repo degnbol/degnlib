@@ -15,7 +15,7 @@ def get_parser():
                              "and the last half the corresponding y_scores.")
     parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
     parser.add_argument("-title", "--title", default="ROC")
-    parser.add_argument("-legend", "--legend", default=[''], nargs="*", 
+    parser.add_argument("-leg", "--legend", default=[''], nargs="*", 
                         help="Legend text for each curve. "
                              "If only one (or none) is provided, all data will be given the same color and legend.")
     parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
