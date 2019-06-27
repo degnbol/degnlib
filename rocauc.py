@@ -3,6 +3,7 @@
 import numpy as np
 import argparse
 from sklearn.metrics import auc as AUC, roc_curve, roc_auc_score
+from matplotlib.font_manager import FontProperties
 from degnutil import read_write as rw, pandas_util as panda, sci_util as sci, array_util as ar, plot_util as plo
 
 
@@ -24,6 +25,8 @@ def get_parser():
                              "or 2D to indicate each entry to include in ROC.")
     parser.add_argument("-trans", "--transparency", type=float, default=1, 
                         help="Get transparency by setting the amount of opaqueness where 1 is opaque and 0 is transparent.")
+    parser.add_argument("-small-leg", "--small-legend", action="store_true", help="Set to reduce legend text size.")
+    
     return parser
     
     
@@ -38,7 +41,7 @@ def get_args():
     return args
 
 
-def ROC_plot(fpr, tpr, legend, alpha=1):
+def ROC_plot(fpr, tpr, legend, alpha=1, small_legend=False):
     """
     Plot ROC curves.
     :param fpr: false positive rates or list of them
@@ -66,12 +69,16 @@ def ROC_plot(fpr, tpr, legend, alpha=1):
     plt.ylim([0 - pad, 1 + pad])
     plt.xlabel('False positive rate')
     plt.ylabel('True positive rate')
-    plt.legend(loc="lower right")
+    if not small_legend: plt.legend(loc="lower right")
+    else:
+        fontP = FontProperties()
+        fontP.set_size('small')
+        plt.legend(loc="lower right", prop=fontP)
 
 
-def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None, size=3.5, alpha=1):
+def plot(fpr, tpr, legend="ROC curve", title="ROC", path=None, size=3.5, alpha=1, small_legend=False):
     plt.figure(figsize=(size, size))
-    ROC_plot(fpr, tpr, legend, alpha)
+    ROC_plot(fpr, tpr, legend, alpha, small_legend)
     plt.title(title)
     plt.tight_layout()
     if path is None: plt.show()
@@ -170,7 +177,7 @@ def main(args):
         else: legends += [(legend + " " + l).strip() for l in ["neg", "pos", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
-    plot(fprs, tprs, legends, args.title, args.outfile, args.size, args.transparency)
+    plot(fprs, tprs, legends, args.title, args.outfile, args.size, args.transparency, args.small_legend)
 
 
 if __name__ == '__main__':
