@@ -19,7 +19,9 @@ def get_parser():
                         help="Legend text for each curve. "
                              "If only one (or none) is provided, all data will be given the same color and legend.")
     parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
-    parser.add_argument("-mask", "--mask", nargs="*", help="File with 1s and 0s on each line indicating rows to use.")
+    parser.add_argument("-mask", "--mask", nargs="*", 
+                        help="File with 1s and 0s on each line indicating rows to use "
+                             "or 2D to indicate each entry to include in ROC.")
     parser.add_argument("-trans", "--transparency", type=float, default=1, 
                         help="Get transparency by setting the amount of opaqueness where 1 is opaque and 0 is transparent.")
     return parser

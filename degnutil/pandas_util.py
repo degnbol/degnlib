@@ -282,3 +282,12 @@ def insert_row(array, index, row, value):
     return pd.concat((array.iloc[:index, ], insert, array.iloc[index:, ]))
 
 
+def iloc(arr):
+    """
+    Like iloc of pandas but also works if we are using a numpy array
+    :param arr: numpy or pandas
+    :return: 
+    """
+    try: return arr.iloc
+    except AttributeError: return arr
+
