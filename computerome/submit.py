@@ -14,7 +14,7 @@ account = "cu_10043"
 def get_parser():
     parser = argparse.ArgumentParser(description="A general computerome submitter script.")
     parser.add_argument("command", help="A string indicating the code to run.")
-    parser.add_argument("-n", "--name", help="Name of the submission job.")
+    parser.add_argument("-N", "--name", help="Name of the submission job.")
     parser.add_argument("-minutes", "--minutes", dest="minutes", type=int, default=0,
                         help="Wall-time minutes. Default is 0 unless no kind of wall-time is provided, then it is 30.")
     parser.add_argument("-hours", "--hours", type=int, default=0, help="Wall-time hours. Default is 0.")
