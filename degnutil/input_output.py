@@ -190,3 +190,18 @@ def save_if_stream(stream_or_path):
     if is_stdin(stream_or_path):
         return save_stream(stream_or_path)
     return stream_or_path
+
+
+def is_stdin_active():
+    return not os.isatty(sys.stdin.fileno())
+
+
+def open_(filename, mode='r'):
+    """
+    Try/except version so if stdin or stdout is given, they will already be open and are simply returned.
+    :param filename: 
+    :param mode: 
+    :return: 
+    """
+    try: return open(filename, mode)
+    except TypeError: return filename

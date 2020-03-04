@@ -151,4 +151,23 @@ def infile(parser, help="Input file, default is stdin."):
 def outfile(parser, help="Output file, default is stdout."):
     parser.add_argument('outfile', nargs='?', default=sys.stdout, help=help)
 
-# todo: combine infile and outfile so e.g. "cat inf | script.py outf" will work
+def inoutfile(parser, help="An input file and an output file."):
+    parser.add_argument('inoutfile', nargs='*', default=[sys.stdin, sys.stdout], help=help)
+
+def parse_inoutfile(args):
+    if len(args.inoutfile) > 2:
+        raise argparse.ArgumentTypeError("Expected 2 or less in and out files.")
+    if len(args.inoutfile) == 1:
+        # is the one provided in/out an in or an out?
+        if io.is_stdin_active():
+            args.inoutfile = [sys.stdin, args.inoutfile[0]]
+        else:
+            args.inoutfile = [args.inoutfile[0], sys.stdout]
+        
+    # replace "-"
+    if args.inoutfile[0] == "-":
+        args.inoutfile[0] = sys.stdin
+    if args.inoutfile[1] == "-":
+        args.inoutfile[1] = sys.stdout
+    
+    return args
