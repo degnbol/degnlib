@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 import argparse
 from degnutil import argument_parsing as argue
-from degnutil.input_output import open_
 import os
 import re
 from Bio import SeqIO
+from Bio.SeqRecord import SeqRecord
 
 
 def get_parser():
@@ -23,6 +23,11 @@ def get_range_parser():
                                    "separated by any non-number character(s) (e.g. ... or - or a space). "
                                    "A filename can also be used, with sequence IDs and ranges (e.g. tab-separated ID, then range).")
     parser.add_argument("-0", "--origin", default=1, type=int, help="Is the range values zero-indexed, one-indexed, etc.? Default=1.")
+    parser.add_argument("-d", "--description", action="store_true", help="Write the range to the end of sequence IDs (format: ID 123-456).")
+    parser.add_argument("-p", "--per-range", action="store_true", 
+                        help="Write sequence for each range provided in range file. "
+                             "Default is per sequence in the input fasta file. "
+                             "Ignored if range file is not provided.")
     return parser
     
 
@@ -46,8 +51,7 @@ def read_ranges(filename):
     :param filename: file with sequence IDs and ranges on each line separated by whitespace
     :return: dict mapping IDs to ranges
     """
-    ids = []
-    ranges = []
+    ids, ranges = [], []
     
     with open(filename) as fh:
         for line in fh:
@@ -69,26 +73,43 @@ def read_ranges(filename):
             ranges.append(numbers)
     
     assert len(ids) == len(ranges), "Different numbers of IDs and ranges found"
-    return dict(zip(ids, ranges))
+    return ids, ranges
 
 
 def range_function(args):
+    records = list(SeqIO.parse(args.infile, "fasta"))
+
     # are we using a file of ranges or a single overall range?
-    if len(args.range) == 2:
-        def get_range(_):
-            return args.range
-    else:
-        id2range = read_ranges(args.range[0])
-        def get_range(sequence_id):
-            return id2range[sequence_id]
+    if len(args.range) == 1:
+        range_ids, ranges = read_ranges(args.range[0])
         
-    with open_(args.infile, 'r') as infile, open_(args.outfile, 'w') as outfile:
-        for record in SeqIO.parse(infile, "fasta"):
-            start, end = get_range(record.id)
-            # +1 for including the final index
+        if args.per_range:
+            # select records based on ids for each range selection
+            records = dict(zip([record.id for record in records], records))
+            records = [SeqRecord(records[range_id].seq, id=range_id) for range_id in range_ids] # use SeqRecord to copy
+        else:
+            # select ranges based on ids for each record
+            ranges = dict(zip(range_ids, ranges))
+            ranges = [ranges[record.id] for record in records]
+            
+        for record, (start, end) in zip(records, ranges):
             record.seq = record.seq[start-args.origin : end+1-args.origin]
-            SeqIO.write(record, outfile, "fasta")
-                
+        
+        if args.description:
+            for record, range_ in zip(records, ranges):
+                record.description = "%d-%d" % tuple(range_)
+        
+        
+    else:
+        for record in records:
+            record.seq = record.seq[args.range[0]-args.origin : args.range[1]+1-args.origin]
+        
+        if args.description:
+            for record in records:
+                record.description = "%d-%d" % tuple(args.range)
+    
+    SeqIO.write(records, args.outfile, "fasta")
+           
 
 if __name__ == '__main__':
     parsed_args = get_args()
