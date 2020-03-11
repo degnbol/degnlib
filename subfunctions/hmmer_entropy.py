@@ -6,7 +6,7 @@ from degnutil import argument_parsing as argue
 from degnutil.hmmer_util import parse_hmmer
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="Print entropy for each file.")
+    parser = argparse.ArgumentParser(description="Print entropy for each file. base=2.")
     argue.infiles(parser)
     return parser
 
