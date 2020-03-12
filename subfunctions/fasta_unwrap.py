@@ -13,7 +13,7 @@ def get_parser():
 def main(args):
     outfile = SeqIO.FastaIO.FastaWriter(sys.stdout, wrap=None)
     for infile in args.infiles:
-        outfile.write_file(data)
+        outfile.write_file(SeqIO.parse(infile, "fasta"))
 
 
 if __name__ == '__main__':
