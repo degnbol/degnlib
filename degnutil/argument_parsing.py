@@ -117,8 +117,8 @@ def has_argument(parser, dest):
 
 
 def delimiter(parser):
-    parser.add_argument("-sep", "--sep", default=" ", 
-                        help="Delimiter character to separate values in file.")
+    parser.add_argument("-d", "--sep", default=None, dest="delimiter",
+                        help="Delimiter character to separate values in file. Default=whitespace.")
 
 
 def nproc(parser, default=None):
