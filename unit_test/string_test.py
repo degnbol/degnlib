@@ -25,4 +25,13 @@ def test_parse_value():
     assert st.parse_value("4.d") == "4.d"
 
 
+def test_substring():
+    seq = 'ABDJSDKSHDKHDKSJHD'
+    assert st.substring(seq, 3, 6, 1) == "DJSD"
+    assert st.substring(seq, 3, 6, 1, 1) == "BDJSDK"
+    assert st.substring(seq, 3, -2) == ""
+    assert st.substring(seq, 3, -2, 0, 2) == ""
+    assert st.substring(seq, -3, 7) == st.substring(seq, 0, 7)
+    assert st.substring(seq, -3, 7, 0, 1) == st.substring(seq, 0, 8)
+
 

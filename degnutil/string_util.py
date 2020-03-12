@@ -111,3 +111,21 @@ def binary(num, width=None):
     """
     if width == 0: return ''
     return binary_repr(num, width)
+
+
+def substring(string, start, end, origin=0, pad=0):
+    """
+    Get a substring, which lacks python's negative indexes and index step size.
+    Currently, if end < start and pad is big enough it may return a non-empty string.
+    :param string: the string to substring.
+    :param start: inclusive first position
+    :param end: inclusive last position
+    :param origin: is it zero indexed or one indexed numbering in "start" and "end"? Default=0
+    :param pad: add this many letters at either end. Can be a negative amount.
+    :return: simple string which is contained somewhere in "string"
+    """
+    start = max(0, start - origin - pad)
+    end = max(start, end - origin + pad + 1)  # +1 since it is an inclusive index
+    return string[start : end]
+
+

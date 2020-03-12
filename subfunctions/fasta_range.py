@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 import argparse
-from degnutil import argument_parsing as argue
 import os
 import re
 from Bio import SeqIO
 from Bio.SeqRecord import SeqRecord
+from degnutil import argument_parsing as argue
+from degnutil.string_util import substring
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Return ranges from each sequence.")
@@ -14,6 +15,7 @@ def get_parser():
                                    "separated by any non-number character(s) (e.g. ... or - or a space). "
                                    "A filename can also be used, with sequence IDs and ranges (e.g. tab-separated ID, then range).")
     parser.add_argument("-0", "--origin", default=1, type=int, help="Is the range values zero-indexed, one-indexed, etc.? Default=1.")
+    parser.add_argument("-a", "--pad", default=0, type=int, help="Add extra positions at both ends of the range. Can be negative. Default=0.")
     parser.add_argument("-d", "--description", action="store_true", help="Write the range to the end of sequence IDs (format: ID 123-456).")
     parser.add_argument("-p", "--per-range", action="store_true", 
                         help="Write sequence for each range provided in range file. "
@@ -83,9 +85,10 @@ def main(args):
             # select ranges based on ids for each record
             ranges = dict(zip(range_ids, ranges))
             ranges = [ranges[record.id] for record in records]
-            
+        
+        # update sequences
         for record, (start, end) in zip(records, ranges):
-            record.seq = record.seq[start-args.origin : end+1-args.origin]
+            record.seq = substring(record.seq, start, end, args.origin, args.pad)
         
         if args.description:
             for record, range_ in zip(records, ranges):
@@ -93,8 +96,9 @@ def main(args):
         
         
     else:
+        # update sequences
         for record in records:
-            record.seq = record.seq[args.range[0]-args.origin : args.range[1]+1-args.origin]
+            record.seq = substring(record.seq, args.range[0], args.range[1], args.origin, args.pad)
         
         if args.description:
             for record in records:
