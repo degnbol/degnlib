@@ -3,9 +3,10 @@ import argparse
 import os
 import re
 from Bio import SeqIO
-from Bio.SeqRecord import SeqRecord
+
 from degnutil import argument_parsing as argue
-from degnutil.string_util import substring
+from degnutil.string_util import subslice
+from degnutil.bio_util import copy_seq
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Return ranges from each sequence.")
@@ -80,7 +81,7 @@ def main(args):
         if args.per_range:
             # select records based on ids for each range selection
             records = dict(zip([record.id for record in records], records))
-            records = [SeqRecord(records[range_id].seq, id=range_id) for range_id in range_ids] # use SeqRecord to copy
+            records = [copy_seq(records[range_id]) for range_id in range_ids] # use SeqRecord to copy
         else:
             # select ranges based on ids for each record
             ranges = dict(zip(range_ids, ranges))
@@ -88,21 +89,20 @@ def main(args):
         
         # update sequences
         for record, (start, end) in zip(records, ranges):
-            record.seq = substring(record.seq, start, end, args.origin, args.pad)
-        
-        if args.description:
-            for record, range_ in zip(records, ranges):
-                record.description = "%d-%d" % tuple(range_)
-        
+            record.annotations["slice"] = subslice(record.seq, start, end, args.origin, args.pad)
+            record.seq = record.seq[record.annotations["slice"]]
         
     else:
         # update sequences
         for record in records:
-            record.seq = substring(record.seq, args.range[0], args.range[1], args.origin, args.pad)
-        
-        if args.description:
-            for record in records:
-                record.description = "%d-%d" % tuple(args.range)
+            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], args.origin, args.pad)
+            record.seq = record.seq[record.annotations["slice"]]
+
+    if args.description:
+        for record in records:
+            start = record.annotations["slice"].start + args.origin
+            end   = record.annotations["slice"].stop  + args.origin - 1
+            record.description = "%d-%d" % (start, end)
     
     SeqIO.write(records, args.outfile, "fasta")
            
