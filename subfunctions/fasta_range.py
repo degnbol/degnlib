@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import argparse
-import os
+import os, sys
 import re
 from Bio import SeqIO
 
@@ -22,6 +22,9 @@ def get_parser():
                         help="Write sequence for each range provided in range file. "
                              "Default is per sequence in the input fasta file. "
                              "Ignored if range file is not provided.")
+    parser.add_argument("-f", "--force", action="store_true", 
+                        help="By default an error is raised when using range match from file and mapping is missing. Set flag to ignore.")
+    
     return parser
     
 
@@ -66,7 +69,11 @@ def read_ranges(filename):
             ranges.append(numbers)
     
     assert len(ids) == len(ranges), "Different numbers of IDs and ranges found"
-    return ids, ranges
+    return dict(zip(ids, ranges))
+
+
+def _not_found_warning(notfound):
+    sys.stderr.write("# records not found:\n" + "\n".join(notfound) + "\n")
 
 
 def main(args):
@@ -75,28 +82,40 @@ def main(args):
     records = list(SeqIO.parse(args.infile, "fasta"))
 
     # are we using a file of ranges or a single overall range?
-    if len(args.range) == 1:
-        range_ids, ranges = read_ranges(args.range[0])
+    if len(args.range) == 2:
+        for record in records:
+            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], args.origin, args.pad)
+    else:
+        # args.range[0] == filename of range file
+        ranges = read_ranges(args.range[0])
         
         if args.per_range:
             # select records based on ids for each range selection
             records = dict(zip([record.id for record in records], records))
-            records = [copy_seq(records[range_id]) for range_id in range_ids] # use SeqRecord to copy
+            try: records = [copy_seq(records[range_id]) for range_id in ranges]
+            except KeyError:
+                if not args.force: raise
+                _not_found_warning(range_id for range_id in ranges if range_id not in records)
+                # reduce collections so they match
+                ranges = dict(item for item in ranges.items() if item[0] in records)
+                records = [copy_seq(records[range_id]) for range_id in ranges]
         else:
             # select ranges based on ids for each record
-            ranges = dict(zip(range_ids, ranges))
-            ranges = [ranges[record.id] for record in records]
+            try: ranges = {record.id: ranges[record.id] for record in records}
+            except KeyError:
+                if not args.force: raise
+                _not_found_warning(record.id for record in records if record.id not in ranges)
+                # reduce collections so they match
+                records = [record for record in records if record.id in ranges]
+                ranges = {record.id: ranges[record.id] for record in records}
         
-        # update sequences
-        for record, (start, end) in zip(records, ranges):
+        assert len(records) == len(ranges)
+        for record, (start, end) in zip(records, ranges.values()):
             record.annotations["slice"] = subslice(record.seq, start, end, args.origin, args.pad)
-            record.seq = record.seq[record.annotations["slice"]]
-        
-    else:
-        # update sequences
-        for record in records:
-            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], args.origin, args.pad)
-            record.seq = record.seq[record.annotations["slice"]]
+
+    # change sequences
+    for record in records:
+        record.seq = record.seq[record.annotations["slice"]]
 
     if args.description:
         for record in records:
