@@ -45,7 +45,7 @@ def read_ranges(filename):
     """
     Read a mapping of ranges for sequences.
     :param filename: file with sequence IDs and ranges on each line separated by whitespace
-    :return: dict mapping IDs to ranges
+    :return: list of tuples mapping IDs to ranges [(id1, [start1, end1]), (id2, [start2, end2]), ...]
     """
     ids, ranges = [], []
     
@@ -69,7 +69,7 @@ def read_ranges(filename):
             ranges.append(numbers)
     
     assert len(ids) == len(ranges), "Different numbers of IDs and ranges found"
-    return dict(zip(ids, ranges))
+    return list(zip(ids, ranges))
 
 
 def _not_found_warning(notfound):
@@ -92,25 +92,28 @@ def main(args):
         if args.per_range:
             # select records based on ids for each range selection
             records = dict(zip([record.id for record in records], records))
-            try: records = [copy_seq(records[range_id]) for range_id in ranges]
+            try: records = [copy_seq(records[range_map[0]]) for range_map in ranges]
             except KeyError:
                 if not args.force: raise
-                _not_found_warning(range_id for range_id in ranges if range_id not in records)
+                _not_found_warning(range_map[0] for range_map in ranges if range_map[0] not in records)
                 # reduce collections so they match
-                ranges = dict(item for item in ranges.items() if item[0] in records)
-                records = [copy_seq(records[range_id]) for range_id in ranges]
+                ranges = [range_map for range_map in ranges if range_map[0] in records]
+                records = [copy_seq(records[range_map[0]]) for range_map in ranges]
         else:
+            # convert ranges to lookup without duplicates, assume there are non
+            ranges = dict(ranges)
             # select ranges based on ids for each record
-            try: ranges = {record.id: ranges[record.id] for record in records}
+            try: ranges = [(record.id, ranges[record.id]) for record in records]
             except KeyError:
                 if not args.force: raise
                 _not_found_warning(record.id for record in records if record.id not in ranges)
                 # reduce collections so they match
                 records = [record for record in records if record.id in ranges]
-                ranges = {record.id: ranges[record.id] for record in records}
+                ranges = [(record.id, ranges[record.id]) for record in records]
         
         assert len(records) == len(ranges)
-        for record, (start, end) in zip(records, ranges.values()):
+        for record, (range_id, (start, end)) in zip(records, ranges):
+            assert record.id == range_id
             record.annotations["slice"] = subslice(record.seq, start, end, args.origin, args.pad)
 
     # change sequences
