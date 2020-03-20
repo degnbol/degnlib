@@ -43,6 +43,10 @@ def parse_value(v):
     except (ValueError, TypeError): return v
 
 
+def parse_values(vs):
+    return [parse_value(v) for v in vs]
+
+
 def parse(v):
     """
     Parse some value that might be a lot of things.
