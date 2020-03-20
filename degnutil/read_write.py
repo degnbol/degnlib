@@ -4,23 +4,24 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from degnutil import string_util as st, input_output as io
+from Bio import File
 
 """
 This script is for reading and writing to files. 
 It is not meant to be run on its own, but rather support other scripts.
 """
 
-def read_array(stream_or_path, sep=None):
+def read_array(handleish, sep=None):
     """
     General function that reads arrays whether or not they have a certain delimiter, an index and header.
     NOTE: If the array has accidental spaces at the end of some lines it will fail to be read as numpy and will be read as pandas 
     where an extra column will be made with NaNs.
-    :param stream_or_path: string or Path or sys.stdin
+    :param handleish: string, Path, or sys.stdin
     :param sep: separator character
     :return: pandas array if there are named columns/rows or numpy array otherwise
     """
     # if stdin, move to memory
-    path = io.save_if_stream(stream_or_path)
+    path = io.save_if_stream(handleish)
     # simple int matrix with whitespace delimiter
     try: return np.loadtxt(path, dtype=int)
     except ValueError: pass
@@ -163,6 +164,24 @@ def read_class(path):
     import pickle
     with open(path, 'rb') as fh:
         return pickle.load(fh)
+
+
+def read_vector(handleish, delimiter=None):
+    """
+    Read file where it is known to contain a single vector of values, each possibly named.
+    :param handleish: 
+    :param delimiter: default=None meaning whitespace
+    :return: list or dict
+    """
+    with File.as_handle(handleish) as infile:
+        array = np.asarray([line.strip().split(delimiter) for line in infile])
+        if array.shape[0] == 1: return st.parse_values(array[0,:])
+        if array.shape[1] == 1: return st.parse_values(array[:,0])
+        # must be named otherwise
+        if array.shape[0] == 2: return dict(zip(st.parse_values(array[0,:]), st.parse_values(array[1,:])))
+        if array.shape[1] == 2: return dict(zip(st.parse_values(array[:,0]), st.parse_values(array[:,1])))
+    
+    raise IOError("File content not recognized as vector.")
 
 
 
