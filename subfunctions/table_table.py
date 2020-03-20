@@ -8,7 +8,7 @@ def get_parser():
     parser = argparse.ArgumentParser(description="Take a table that has multiple fields in each cell and make it into a proper table with a single field per cell.")
     argue.inoutfile(parser)
     argue.delimiter(parser)
-    parser.add_argument("-S", "--sep2", dest="delimiter2", default=",", help="Secondary delimiter. Separates fields inside each cell.")
+    parser.add_argument("-D", "--sep2", dest="delimiter2", default=",", help="Secondary delimiter. Separates fields inside each cell.")
     return parser
 
 def parse_args(args):
