@@ -2,7 +2,7 @@
 import argparse
 from degnutil import argument_parsing as argue
 
-from subfunctions import fasta_range, fasta_length, fasta_unwrap
+from subfunctions import fasta_range, fasta_length, fasta_unwrap, fasta_motif_align
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Collection of small scripts for fasta files.")
@@ -10,6 +10,7 @@ def get_parser():
     subparsers.add_parser("range", parents=[fasta_range.get_parser()], add_help=False).set_defaults(function=fasta_range.main)
     subparsers.add_parser("length", parents=[fasta_length.get_parser()], add_help=False).set_defaults(function=fasta_length.main)
     subparsers.add_parser("unwrap", parents=[fasta_unwrap.get_parser()], add_help=False).set_defaults(function=fasta_unwrap.main)
+    subparsers.add_parser("motif-align", parents=[fasta_motif_align.get_parser()], add_help=False).set_defaults(function=fasta_motif_align.main)
     
     return parser
 

@@ -1,170 +1,92 @@
 #!/usr/bin/env python3
-import os
 import numpy as np
 import pandas as pd
-from pathlib import Path
-from degnutil import string_util as st, input_output as io
+from Bio import File
+import re
 
 """
-This script is for reading and writing to files. 
+This script is for motif related functions. 
 It is not meant to be run on its own, but rather support other scripts.
 """
 
-def read_array(stream_or_path, sep=None):
-    """
-    General function that reads arrays whether or not they have a certain delimiter, an index and header.
-    NOTE: If the array has accidental spaces at the end of some lines it will fail to be read as numpy and will be read as pandas 
-    where an extra column will be made with NaNs.
-    :param stream_or_path: string or Path or sys.stdin
-    :param sep: separator character
-    :return: pandas array if there are named columns/rows or numpy array otherwise
-    """
-    # if stdin, move to memory
-    path = io.save_if_stream(stream_or_path)
-    # simple int matrix with whitespace delimiter
-    try: return np.loadtxt(path, dtype=int)
-    except ValueError: pass
-    # simple int matrix with detected delimiter
-    if sep is None: sep = detect_delimiter(path)
-    try: return np.loadtxt(path, dtype=int, delimiter=sep)
-    except ValueError: pass
-    # simple float matrix with detected delimiter
-    try: return np.loadtxt(path, delimiter=sep)
-    except ValueError: pass
-    # try bool
-    try: return read_bool(path, delimiter=sep)
-    except ValueError: pass
-    # fall back on pandas
-    has_index = table_has_index(path, sep)
-    if has_index: return pd.read_csv(path, index_col=0, sep=sep)
-    return pd.read_csv(path, sep=sep)
 
-
-def read_bool(path, delimiter=" "):
+def read_motifs(handleish, delimiter=None, skip='#'):
     """
-    Read a boolean array where each element is written as string, i.e. "True", "False"
-    :param path: path to array
-    :param delimiter: 
-    :return: numpy array
+    Read matrix/matrices from file.
+    If multiple matrices are provided, also provide name for each motif to match against sequence IDs.
+    File format: alignment position along rows, alphabet along columns.
+    Scanning for floats to make each matrix.
+    Non-empty row with text is considered key for the following matrix. First row is used if there are multiple text rows before a matrix.
+    If first row of matrix is int and the rest are float the first is assumed to be position index and is removing.
+    empty lines and text lines separate each matrix.
+    :param handleish: Motif file with PFM(s) (Position Frequency Matrix) or other matrix representation of sequence motifs.
+    :param delimiter: delimiter character. Default=None meaning whitespace
+    :param skip: skip lines starting with this character
+    :return: numpy or pandas array, list of arrays, or dict with arrays
     """
-    arr_str = np.loadtxt(path, dtype=str, delimiter=delimiter)
-    out = arr_str == "True"
-    # make sure that all values are either "True" or "False"
-    if not np.all(out | (arr_str == "False")):
-        raise ValueError("File contains non-bool values")
-    return out
-
-
-def write_array(array, path, sep=' '):
-    """
-    Write array to path.
-    :param array: 
-    :param path: 
-    :param sep: delimiter character
-    :return: None
-    """
-    # pandas write function
-    try:
-        # if index is not named and is the Int64Index type it should not be written to file by default
-        index = array.index.name or not isinstance(array.index, pd.Int64Index)
-        array.to_csv(path, sep=sep, index=index)
-    except AttributeError:
-        # convert to use pandas write function since it formats better than numpy's
-        pd.DataFrame(array).to_csv(path, sep=sep, header=False, index=False)
-
-
-def detect_delimiter(path):
-    """
-    Detect the delimiter in a file. 
-    :param path: string or Path
-    :return: string delimiter
-    """
-    seps = ['\t', ',', ' ', ':', ';']
-    counts = []
+    arrays, names = [], []
+    text_lines, number_lines = [], []
     
-    for line in Path(path).open():
-        counts.append([line.count(sep) for sep in seps])
-    
-    # now we have a table of counts of each possible separator
-    counts = np.asarray(counts)
-    means = counts.mean(axis=0)
-    stds = counts.std(axis=0)
-    
-    # order from most to least likely.
-    # most important is whether there is on average more than one of sep at any line
-    # then it is important whether it varies more than 1
-    # then sorted by having least deviation
-    # and finally by having the largest frequency 
-    order = np.lexsort((-means, stds, stds >= 1, means <= 1))
-    # the highest sorted sep character is chosen
-    return np.asarray(seps)[order[0]].item()
-
-
-def table_has_index(path, sep):
-    """
-    Detect whether a file has an index column as the first column of the file.
-    :param path: string or Path
-    :param sep: value separator
-    :return: bool
-    """
-    handle = Path(path).open()
-    line = next(handle).split(sep)
-    # check if first cell of file is empty, it is empty if there is an index
-    if not st.is_empty(line[0]): return False
-    for line in handle:
-        # check if first cell of other lines are empty, 
-        # it would not be a complete index if they are
-        if not line[0]: return False
-    return True
-
-
-class Edit:
-    """
-    Edit a file by creating a backup with extension .bak that is read while writing to a file with the original filename.
-    :param path: file to edit
-    :return: class object that can be used with the "with" keyword to return a tuple of two file handles, 
-    first to be read, second to be written to.
-
-    Example:
-    with Edit(path) as (infile, outfile):
+    with File.as_handle(handleish) as infile:
         for line in infile:
-            outfile.write(line)
+            if line.startswith(skip): continue
+            line = line.strip()
+            try: # are we at a row of numbers?
+                [float(l) for l in line.split(delimiter)]
+            except ValueError:
+                if number_lines: # we just started reading a new text header
+                    array, name = _read_motif(text_lines, number_lines, delimiter)
+                    arrays.append(array)
+                    names.append(name)
+                    text_lines, number_lines = [], []
+                text_lines.append(line)
+            else:
+                number_lines.append(line)
+    
+    if len(arrays) == 1: return arrays[0]
+    if all(name is None for name in names): return arrays
+    if any(name is None for name in names):
+        raise IOError("Some arrays in the motif file lacks naming.")
+    return dict(zip(names, arrays))
+
+
+def _read_motif(text_lines, number_lines, delimiter=None):
     """
-    def __init__(self, path):
-        path = str(path)
+    Read a single motif entry
+    :param text_lines: list of strings. The text lines where the first line is name and last line can be alphabet
+    :param number_lines: list of strings. First column might be position indices.
+    :return: numpy or pandas array, string name or None
+    """
+    name = None if len(text_lines) == 0 else text_lines[0]
+    array = [ls.split(delimiter) for ls in number_lines]
+    # is the first column integers?
+    try: [int(row[0]) for row in array]
+    except ValueError:
+        array = np.asarray(array, dtype=float)
+    else:
+        # is the whole array actually integers or only the first column?
+        try: [[int(cell) for cell in row] for row in array]
+        except ValueError: # only the first column is integers and the rest are floats. Remove the first column.
+            array = np.asarray([row[1:] for row in array], dtype=float)
+        else: # the whole matrix is integers. Read as integer instead of float.
+            array = np.asarray(array, dtype=int)
+    
+    # is an alphabet provided?
+    if len(text_lines) > 1:
+        alphabet = text_lines[-1]
+        if len(alphabet) == array.shape[1]:
+            alphabet = list(alphabet)
+        else:
+            alphabet = alphabet.split()
+            # in case there is a name provided for an position index column
+            if len(alphabet) == array.shape[1] + 1:
+                alphabet = alphabet[1:]
+            # not an alphabet, doesn't match in number of cells
+            elif len(alphabet) != array.shape[1]:
+                return array, name
         
-        # move to backup
-        try: os.rename(path, path + ".bak")
-        except FileNotFoundError:
-            if not os.path.isfile(path + ".bak"):
-                raise FileNotFoundError("Cannot find file: " + path)
-            # otherwise there is a backup present so we use that for reading still
-        self.infile = open(path + ".bak", 'r')
-        self.outfile = open(path, 'w')
+        # a valid alphabet should only be letters, and all letters should have the same case
+        if re.fullmatch("[a-z]+|[A-Z]+", "".join(alphabet)):
+            array = pd.DataFrame(array, columns=alphabet)
     
-    def __enter__(self):
-        """
-        This function decides what is put in the variable following "as" keyword
-        :return: tuple of infile, outfile
-        """
-        return self.infile.__enter__(), self.outfile.__enter__()
-    
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        self.infile.__exit__(exc_type, exc_val, exc_tb)
-        self.outfile.__exit__(exc_type, exc_val, exc_tb)
-
-
-def write_class(class_instance, path):
-    import pickle
-    with open(path, 'wb') as fh:
-        pickle.dump(class_instance, fh)
-
-def read_class(path):
-    import pickle
-    with open(path, 'rb') as fh:
-        return pickle.load(fh)
-
-
-
-
-
+    return array, name
