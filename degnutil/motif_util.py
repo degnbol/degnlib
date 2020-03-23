@@ -15,49 +15,55 @@ def read_motifs(handleish, delimiter=None, skip='#'):
     Read matrix/matrices from file.
     If multiple matrices are provided, also provide name for each motif to match against sequence IDs.
     File format: alignment position along rows, alphabet along columns.
-    Scanning for floats to make each matrix.
-    Non-empty row with text is considered key for the following matrix. First row is used if there are multiple text rows before a matrix.
-    If first row of matrix is int and the rest are float the first is assumed to be position index and is removing.
+    Scanning for numbers to make each matrix.
+    Non-empty row with text is considered key for the following matrix. Last row is used if there are multiple text rows before a matrix, 
+    except if the last row is alphabet, then key is second-to-last.
+    If first column of matrix is int and the rest are float the first is assumed to be position index and is removing.
     empty lines and text lines separate each matrix.
     :param handleish: Motif file with PFM(s) (Position Frequency Matrix) or other matrix representation of sequence motifs.
     :param delimiter: delimiter character. Default=None meaning whitespace
     :param skip: skip lines starting with this character
     :return: numpy or pandas array, list of arrays, or dict with arrays
     """
-    arrays, names = [], []
+    arrays = []
     text_lines, number_lines = [], []
     
     with File.as_handle(handleish) as infile:
         for line in infile:
             if line.startswith(skip): continue
             line = line.strip()
-            try: # are we at a row of numbers?
-                [float(l) for l in line.split(delimiter)]
+            # are we at an empty line separating entries?
+            if not line:
+                if number_lines:
+                    arrays.append(_read_motif(text_lines, number_lines, delimiter))
+                    text_lines, number_lines = [], []
+                continue
+            # are we at a row of numbers?
+            try: [float(l) for l in line.split(delimiter)]
             except ValueError:
                 if number_lines: # we just started reading a new text header
-                    array, name = _read_motif(text_lines, number_lines, delimiter)
-                    arrays.append(array)
-                    names.append(name)
+                    arrays.append(_read_motif(text_lines, number_lines, delimiter))
                     text_lines, number_lines = [], []
                 text_lines.append(line)
             else:
                 number_lines.append(line)
+        # last entry in file
+        arrays.append(_read_motif(text_lines, number_lines, delimiter))
     
-    if len(arrays) == 1: return arrays[0]
-    if all(name is None for name in names): return arrays
-    if any(name is None for name in names):
+    if len(arrays) == 1: return arrays[0][1]
+    if all(named_array[0] is None for named_array in arrays): return arrays
+    if any(named_array[0] is None for named_array in arrays):
         raise IOError("Some arrays in the motif file lacks naming.")
-    return dict(zip(names, arrays))
+    return dict(arrays)
 
 
 def _read_motif(text_lines, number_lines, delimiter=None):
     """
     Read a single motif entry
-    :param text_lines: list of strings. The text lines where the first line is name and last line can be alphabet
+    :param text_lines: list of strings. The text lines where the last line is name or second-to-last if the last line is alphabet
     :param number_lines: list of strings. First column might be position indices.
-    :return: numpy or pandas array, string name or None
+    :return: string name or None, numpy or pandas array
     """
-    name = None if len(text_lines) == 0 else text_lines[0]
     array = [ls.split(delimiter) for ls in number_lines]
     # is the first column integers?
     try: [int(row[0]) for row in array]
@@ -68,25 +74,94 @@ def _read_motif(text_lines, number_lines, delimiter=None):
         try: [[int(cell) for cell in row] for row in array]
         except ValueError: # only the first column is integers and the rest are floats. Remove the first column.
             array = np.asarray([row[1:] for row in array], dtype=float)
-        else: # the whole matrix is integers. Read as integer instead of float.
+        else: # the whole matrix is integers.
             array = np.asarray(array, dtype=int)
     
-    # is an alphabet provided?
-    if len(text_lines) > 1:
-        alphabet = text_lines[-1]
-        if len(alphabet) == array.shape[1]:
-            alphabet = list(alphabet)
-        else:
-            alphabet = alphabet.split()
-            # in case there is a name provided for an position index column
-            if len(alphabet) == array.shape[1] + 1:
-                alphabet = alphabet[1:]
-            # not an alphabet, doesn't match in number of cells
-            elif len(alphabet) != array.shape[1]:
-                return array, name
-        
-        # a valid alphabet should only be letters, and all letters should have the same case
-        if re.fullmatch("[a-z]+|[A-Z]+", "".join(alphabet)):
-            array = pd.DataFrame(array, columns=alphabet)
+    if len(text_lines) == 0:
+        return None, array
     
-    return array, name
+    # is an alphabet provided?
+    last_line = text_lines[-1]
+    if len(last_line) == array.shape[1]:
+        alphabet = list(last_line)
+    else:
+        alphabet = last_line.split()
+        # in case there is a name provided for an position index column
+        if len(alphabet) == array.shape[1] + 1:
+            alphabet = alphabet[1:]
+        # not an alphabet, doesn't match in number of cells
+        elif len(alphabet) != array.shape[1]:
+            return last_line, array
+    
+    # a valid alphabet should only be letters, and all letters should have the same case
+    if re.fullmatch("[a-z]+|[A-Z]+", "".join(alphabet)):
+        if len(text_lines) > 1:
+            return text_lines[-2], pd.DataFrame(array, columns=alphabet)
+        else:
+            return None, pd.DataFrame(array, columns=alphabet)
+    
+    return last_line, array
+
+
+def PPM2PFM(PPM):
+    """
+    Empirical PPM = PFM / n_samples => PFM = PPM * n_samples.
+    This function is used when n_samples is unknown. It is estimated from the smallest non-zero value. 
+    :param PPM: empirical Position Probability Matrix
+    :return: PFM (Position Frequency Matrix)
+    """
+    # in order to handle both numpy and pandas array
+    _PPM = np.asarray(PPM)
+    assert _PPM.dtype == float
+    # n_samples >= n_samples_est
+    n_samples_est = 1/min(_PPM[_PPM > 0])
+    return PPM * n_samples_est
+
+
+def PFM2PPM(PFM, bg_freq=None, alpha=0.0001):
+    """
+    Get PPM from PFM using pseudo counts, which is a method of estimating true counts that would be observing with a larger sample size.
+    It avoid counts that are zero and log likelihoods that are -inf, both of which are problematic.
+    :param PFM: numpy int 2D array. Counts of each possible observation along axis=1, performed in parallel along axis=0.
+    :param bg_freq: list, dict or numpy array. background frequencies if they are to be considered.
+    :param alpha: float
+    :return: numpy array. PPM
+    """
+    n_samples = sum(np.asarray(PFM)) / PFM.shape[0]
+    if bg_freq is None:
+        # simple method from wiki which doesn't consider background frequencies 
+        # https://en.wikipedia.org/wiki/Additive_smoothing#Pseudocount
+        return (PFM + alpha) / (n_samples + alpha * PFM.shape[1])
+
+    # method that considers background frequencies from http://dx.doi.org/10.6064/2012/917540
+    try: # numpy or pandas
+        pseudo_freq = alpha * bg_freq
+    except TypeError:
+        if isinstance(bg_freq, dict):
+            pseudo_freq = {k:alpha*v for k,v in bg_freq.items()}
+            f_pseudo = sum(pseudo_freq.values())
+        else: # list-like collection
+            pseudo_freq = alpha * np.asarray(bg_freq)
+            f_pseudo = sum(pseudo_freq)
+    else:
+        try: f_pseudo = sum(pseudo_freq)
+        except TypeError: # was pandas
+            assert len(pseudo_freq) == 1, "background frequencies given in pandas table should only contain 1 row"
+            f_pseudo = pseudo_freq.sum(axis=1)
+            pseudo_freq = dict(pseudo_freq.iloc[0])
+    
+    return (PFM + pseudo_freq) / (n_samples + f_pseudo)
+
+
+def PPM2PWM(PPM, bg_freq=None):
+    """
+    Calculate Position Weight Matrix from Position Probability Matrix.
+    :param PPM: numpy or pandas array or list. Position Probability Matrix.
+    :param bg_freq: numpy 1d array or dict. background frequencies. Default is equal frequencies.
+    :return: Position Weight Matrix.
+    """
+    if bg_freq is None: bg_freq = np.repeat(1/PPM.shape[1], PPM.shape[1])
+    elif type(bg_freq) is list: bg_freq = np.asarray(bg_freq)
+    # same divisions performed on each row, meaning motif shape = (#positions, len(alphabet)) 
+    # works for dict bg_freq and pandas PPM or numpy 1d array bg_freq with either pandas or numpy PPM
+    return np.log2(PPM / bg_freq)

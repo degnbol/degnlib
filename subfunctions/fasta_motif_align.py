@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 import argparse
 from degnutil import argument_parsing as argue, motif_util as mot, read_write as rw
-from Bio import SeqIO
+from Bio import SeqIO, File
+from Bio.Seq import Seq
+from Bio.Alphabet import IUPAC
+import numpy as np
+import pandas as pd
+from scipy.sparse import coo_matrix
 
 def get_parser():
     parser = argparse.ArgumentParser(
@@ -11,32 +16,131 @@ def get_parser():
     argue.delimiter(parser)
     parser.add_argument("-m", "--motif", required=True, 
                         help="Motif file with PFM(s) (Position Frequency Matrix). "
-                             "If multiple are provided, also provide name for each motif to match against sequence IDs. "
+                             "Optionally provide name for each motif to match against sequence IDs. "
                              "File format: alignment position along rows, alphabet along columns. "
-                             "Scanning for floats to make the PFM(s), earliest (in file) text row before each PFM belongs to the PFM.")
-    parser.add_argument("-b", "--bg-freq", 
+                             "Scanning for numbers to make the PFM(s), closest text row before each PFM belongs to the PFM (unless it is alphabet).")
+    parser.add_argument("-b", "--bg-freq", nargs="+", default=None,
                         help="Background frequencies for each letter of the alphabet. "
                              "Can be values given directly or as a file."
                              "Default is equal frequency.")
     parser.add_argument("-a", "--alphabet",
-                        help="Alphabet to use. Default is sorted unique letters from the sequences. "
-                             "Alphabet can also be provided for each PFM as column names.")
+                        help="Alphabet to use. "
+                             "Can also be provided for each PFM as column names (first priority)."
+                             "Default is sorted standard DNA, RNA, or protein alphabets, depending on PFM size.")
     return parser
 
 def parse_args(args):
     argue.parse_inoutfile(args)
     args.infile, args.outfile = args.inoutfile
+    
+    if args.bg_freq is not None:
+        if len(args.bg_freq) == 1:
+            args.bg_freq = rw.read_vector(args.bg_freq, args.delimiter)
+        else:
+            args.bg_freq = [float(v) for v in args.bg_freq]
+    
     return args
 
-def main(args):
-    motifs = mot.read_motifs(args.motif, args.delimiter)
-    bg_freqs = rw.read_vector(args.bg_freq, args.delimiter)
 
-    print(motifs)
-    print(bg_freqs)
+def get_PWM(motif, bg_freq=None):
+    """
+    Get a PWM from a PFM or empirical PPM.
+    motif is assumed to be PFM if it contains int, and PPM if it contains floats.
+    :param motif: PFM or empirical PPM
+    :param bg_freq: background frequencies
+    :return: PWM
+    """
+    try: is_PPM = motif.dtype == float
+    except AttributeError:
+        is_PPM = all(motif.dtypes == float)
+        assert all((motif.dtypes == float) == is_PPM), "inconsistent dtypes in motif pandas array"
+    if is_PPM:
+        motif = mot.PPM2PFM(motif)
+    motif = mot.PFM2PPM(motif, bg_freq, alpha=0.1)
+    motif = mot.PPM2PWM(motif, bg_freq)
+    return motif
+
+
+def align(record, PWM, alphabet=None):
+    """
+    Ungapped alignment of sequence to motif.
+    :param record: SeqRecord with unaligned sequence
+    :param PWM: numpy or pandas array
+    :param alphabet:
+    :return: SeqRecord with aligned sequence
+    """
+    if isinstance(PWM, pd.DataFrame):
+        alphabet = PWM.columns
+        PWM = np.asarray(PWM)
+
+    seq_len = len(record.seq)
+    motif_len = len(PWM)
+    # redundant alignment?
+    if seq_len == motif_len:
+        return record
     
-    # for record in SeqIO.parse(args.infile, "fasta"):
-    #     print(len(record.seq))
+    if isinstance(alphabet, str):
+        alphabet = list(alphabet)
+    elif alphabet is None:
+        # unique and sorted
+        alphabet = np.unique(list(record.seq))
+        if len(alphabet) < PWM.shape[1]:
+            # assume standard DNA, RNA or protein
+            if PWM.shape[1] == 20: alphabet = IUPAC.protein.letters
+            elif PWM.shape[1] == 4:
+                if "U" in record.seq: alphabet = "ACGU"
+                else: alphabet = "ACGT"
+        elif len(alphabet) > PWM.shape[1]:
+            raise ValueError("More unique characters in sequence that motif size.")
+    
+    sequence = np.asarray(list(record.seq))
+    js = np.zeros(seq_len, dtype=int)
+    for j, letter in enumerate(alphabet):
+        js[sequence == letter] = j
+    
+    vs = np.ones(seq_len, dtype=bool)
+    
+    if PWM.shape[0] < seq_len:
+        raise NotImplementedError("Sequence to align shorter than motif.")
+    
+    best_PWMS, best_shift = -np.inf, 0
+    for shift in range(motif_len - seq_len + 1):
+        _is = np.arange(seq_len)+shift
+        # log of likelihood ratio or log-odds http://dx.doi.org/10.6064/2012/917540
+        PWMS = sum(PWM[coo_matrix((vs, (_is, js)), shape=PWM.shape).toarray()])
+        if PWMS > best_PWMS:
+            best_PWMS = PWMS
+            best_shift = shift
+    
+    record.seq = np.repeat("-", motif_len)
+    record.seq[best_shift:best_shift+seq_len] = sequence
+    record.seq = Seq("".join(record.seq))
+    
+    return record
+
+def main(args):
+    args = parse_args(args)
+    motif = mot.read_motifs(args.motif, args.delimiter)
+    
+    # get PWM(s) from the provided PFM(s) or empirical PPM(s)
+    if isinstance(motif, dict):
+        for motif_name, motif_array in motif.items():
+            motif[motif_name] = get_PWM(motif_array, args.bg_freq)
+    elif isinstance(motif, np.ndarray) or isinstance(motif, pd.DataFrame):
+        motif = get_PWM(motif, args.bg_freq)
+    else:
+        raise NotImplementedError("Motif wasn't read as either dict or array.")
+    
+    with File.as_handle(args.outfile, 'w') as outfile:
+        if isinstance(motif, dict):
+            for record in SeqIO.parse(args.infile, "fasta"):
+                record = align(record, motif[record.id], args.alphabet)
+                SeqIO.write(record, outfile, "fasta")
+        elif isinstance(motif, np.ndarray) or isinstance(motif, pd.DataFrame):
+            for record in SeqIO.parse(args.infile, "fasta"):
+                record = align(record, motif, args.alphabet)
+                SeqIO.write(record, outfile, "fasta")
+
 
 if __name__ == '__main__':
     parsed_args = get_parser().parse_args()
