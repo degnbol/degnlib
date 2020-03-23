@@ -2,7 +2,6 @@
 import numpy as np
 import pandas as pd
 from Bio import File
-import re
 
 """
 This script is for motif related functions. 
@@ -57,6 +56,62 @@ def read_motifs(handleish, delimiter=None, skip='#'):
     return dict(arrays)
 
 
+def _read_alphabet(text_lines, delimiter=None):
+    """
+    Scan for alphabet in text lines associated with a motif.
+    :param text_lines: list of stripped strings.
+    :param delimiter: delimiter character that splits cells in the file.
+    :return: None if no valid alphabet found or list of single characters otherwise
+    """
+    if len(text_lines) == 0: return
+    line = text_lines[-1]
+    l = line.split(delimiter)
+    if len(l) == 1:  # no delimiter characters found, might be given as a single string
+        # in that case is must be uppercase to be valid
+        if line.isalpha() and line.isupper(): return list(line)
+        return
+    # if given with delimiters it is allowed to be all lowercase
+    # allow first cell to be position column name
+    alphabet = l[1:]
+    alphabet_str = "".join(alphabet)
+    # alphabet has to be single characters
+    if len(alphabet) == len(alphabet_str) and alphabet_str.isalpha() and (alphabet_str.isupper() or alphabet_str.islower()):
+        # first cell is included as well if it is single character and has same case
+        if len(l[0]) == 1 and l[0].isupper() == alphabet_str.isupper():
+            return [l[0]] + alphabet
+        return alphabet
+
+
+def _read_array(number_lines, alphabet=None, delimiter=None):
+    """
+    Read a single motif entry
+    :param number_lines: list of strings. First column might be position indices.
+    :param alphabet: list of characters or None to potentially be used as column names
+    :return: string name or None, numpy or pandas array
+    """
+    array = [ls.split(delimiter) for ls in number_lines]
+    # is the first column integers?
+    try: [int(row[0]) for row in array]
+    # everything is floats
+    except ValueError: array = np.asarray(array, dtype=float)
+    else:
+        # is the whole array actually integers or only the first column?
+        try: [[int(cell) for cell in row] for row in array]
+        # only the first column is integers and the rest are floats. Remove the first column.
+        except ValueError: array = np.asarray([row[1:] for row in array], dtype=float)
+        else:
+            # the whole matrix is integers
+            array = np.asarray(array, dtype=int)
+            if alphabet is not None:
+                # is it a perfect match or is the first column position indices?
+                if len(alphabet) == array.shape[1]: return pd.DataFrame(array, columns=alphabet)
+                if len(alphabet) == array.shape[1] - 1: return pd.DataFrame(array[:,1:], columns=alphabet)
+            return array
+    
+    if alphabet is None or len(alphabet) != array.shape[1]: return array
+    return pd.DataFrame(array, columns=alphabet)
+
+
 def _read_motif(text_lines, number_lines, delimiter=None):
     """
     Read a single motif entry
@@ -64,43 +119,12 @@ def _read_motif(text_lines, number_lines, delimiter=None):
     :param number_lines: list of strings. First column might be position indices.
     :return: string name or None, numpy or pandas array
     """
-    array = [ls.split(delimiter) for ls in number_lines]
-    # is the first column integers?
-    try: [int(row[0]) for row in array]
-    except ValueError:
-        array = np.asarray(array, dtype=float)
-    else:
-        # is the whole array actually integers or only the first column?
-        try: [[int(cell) for cell in row] for row in array]
-        except ValueError: # only the first column is integers and the rest are floats. Remove the first column.
-            array = np.asarray([row[1:] for row in array], dtype=float)
-        else: # the whole matrix is integers.
-            array = np.asarray(array, dtype=int)
-    
-    if len(text_lines) == 0:
-        return None, array
-    
-    # is an alphabet provided?
-    last_line = text_lines[-1]
-    if len(last_line) == array.shape[1]:
-        alphabet = list(last_line)
-    else:
-        alphabet = last_line.split()
-        # in case there is a name provided for an position index column
-        if len(alphabet) == array.shape[1] + 1:
-            alphabet = alphabet[1:]
-        # not an alphabet, doesn't match in number of cells
-        elif len(alphabet) != array.shape[1]:
-            return last_line, array
-    
-    # a valid alphabet should only be letters, and all letters should have the same case
-    if re.fullmatch("[a-z]+|[A-Z]+", "".join(alphabet)):
-        if len(text_lines) > 1:
-            return text_lines[-2], pd.DataFrame(array, columns=alphabet)
-        else:
-            return None, pd.DataFrame(array, columns=alphabet)
-    
-    return last_line, array
+    array = _read_array(number_lines, _read_alphabet(text_lines), delimiter)
+    if len(text_lines) == 0: return None, array
+    if isinstance(array, pd.DataFrame):  # means the last line was valid as alphabet
+        if len(text_lines) == 1: return None, array
+        return text_lines[-2], array
+    return text_lines[-1], array
 
 
 def PPM2PFM(PPM):
@@ -138,9 +162,11 @@ def PFM2PPM(PFM, bg_freq=None, alpha=0.0001):
         pseudo_freq = alpha * bg_freq
     except TypeError:
         if isinstance(bg_freq, dict):
+            assert isinstance(PFM, pd.DataFrame), "If background frequencies are dict, then PFM should have column names"
             pseudo_freq = {k:alpha*v for k,v in bg_freq.items()}
             f_pseudo = sum(pseudo_freq.values())
         else: # list-like collection
+            print(bg_freq)
             pseudo_freq = alpha * np.asarray(bg_freq)
             f_pseudo = sum(pseudo_freq)
     else:

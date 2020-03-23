@@ -35,7 +35,7 @@ def parse_args(args):
     
     if args.bg_freq is not None:
         if len(args.bg_freq) == 1:
-            args.bg_freq = rw.read_vector(args.bg_freq, args.delimiter)
+            args.bg_freq = rw.read_vector(args.bg_freq[0], args.delimiter)
         else:
             args.bg_freq = [float(v) for v in args.bg_freq]
     
