@@ -27,6 +27,8 @@ def get_parser():
                         help="Alphabet to use. "
                              "Can also be provided for each PFM as column names (first priority)."
                              "Default is sorted standard DNA, RNA, or protein alphabets, depending on PFM size.")
+    parser.add_argument("-t", "--thres", dest="threshold", type=float, 
+                        help="PWMS (log likelihood ratio) threshold. Default is not threshold.")
     return parser
 
 def parse_args(args):
@@ -67,7 +69,7 @@ def align(record, PWM, alphabet=None):
     :param record: SeqRecord with unaligned sequence
     :param PWM: numpy or pandas array
     :param alphabet:
-    :return: SeqRecord with aligned sequence
+    :return: SeqRecord with aligned sequence, float PWMS
     """
     if isinstance(PWM, pd.DataFrame):
         alphabet = PWM.columns
@@ -75,9 +77,6 @@ def align(record, PWM, alphabet=None):
 
     seq_len = len(record.seq)
     motif_len = len(PWM)
-    # redundant alignment?
-    if seq_len == motif_len:
-        return record
     
     if isinstance(alphabet, str):
         alphabet = list(alphabet)
@@ -103,20 +102,20 @@ def align(record, PWM, alphabet=None):
     if PWM.shape[0] < seq_len:
         raise NotImplementedError("Sequence to align shorter than motif.")
     
-    best_PWMS, best_shift = -np.inf, 0
-    for shift in range(motif_len - seq_len + 1):
-        _is = np.arange(seq_len)+shift
+    best_PWMS, best_offset = -np.inf, 0
+    for offset in range(motif_len - seq_len + 1):
+        _is = np.arange(seq_len)+offset
         # log of likelihood ratio or log-odds http://dx.doi.org/10.6064/2012/917540
         PWMS = sum(PWM[coo_matrix((vs, (_is, js)), shape=PWM.shape).toarray()])
         if PWMS > best_PWMS:
             best_PWMS = PWMS
-            best_shift = shift
+            best_offset = offset
     
     record.seq = np.repeat("-", motif_len)
-    record.seq[best_shift:best_shift+seq_len] = sequence
+    record.seq[best_offset:best_offset+seq_len] = sequence
     record.seq = Seq("".join(record.seq))
     
-    return record
+    return record, best_PWMS
 
 def main(args):
     args = parse_args(args)
@@ -131,15 +130,17 @@ def main(args):
     else:
         raise NotImplementedError("Motif wasn't read as either dict or array.")
     
+    if args.threshold is None: args.threshold = -np.inf
+    
     with File.as_handle(args.outfile, 'w') as outfile:
         if isinstance(motif, dict):
             for record in SeqIO.parse(args.infile, "fasta"):
-                record = align(record, motif[record.id], args.alphabet)
-                SeqIO.write(record, outfile, "fasta")
+                record, PWMS = align(record, motif[record.id], args.alphabet)
+                if PWMS > args.threshold: SeqIO.write(record, outfile, "fasta")
         elif isinstance(motif, np.ndarray) or isinstance(motif, pd.DataFrame):
             for record in SeqIO.parse(args.infile, "fasta"):
-                record = align(record, motif, args.alphabet)
-                SeqIO.write(record, outfile, "fasta")
+                record, PWMS = align(record, motif, args.alphabet)
+                if PWMS > args.threshold: SeqIO.write(record, outfile, "fasta")
 
 
 if __name__ == '__main__':
