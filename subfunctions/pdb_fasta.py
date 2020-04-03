@@ -6,7 +6,8 @@ from degnutil import argument_parsing as argue, bio_util as bio
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Extract all sequences from a pdb file including start index.")
-    argue.inoutfile(parser)
+    argue.infiles(parser)
+    argue.outfile(parser)
     return parser
 
 def parse_args(args):
@@ -14,11 +15,12 @@ def parse_args(args):
 
 def main(args):
     args = parse_args(args)
-    name = Path(args.infile).stem
-    structure = bio.read_pdb(args.infile)
     with as_handle(args.outfile, 'w') as outfile:
-        for seq, chain, origin in bio.yield_pdb_sequences(structure):
-            bio.write(seq, "{}:{} origin={}".format(name, chain, origin), outfile)
+        for infile in args.infiles:
+            name = Path(infile).stem
+            structure = bio.read_pdb(infile)
+            for seq, chain, origin, alphabet in bio.yield_pdb_sequences(structure):
+                bio.write(seq, "{}:{} origin={} alphabet={}".format(name, chain, origin, alphabet), outfile)
 
 
 if __name__ == '__main__':
