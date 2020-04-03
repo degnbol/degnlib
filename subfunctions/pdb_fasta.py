@@ -10,11 +10,7 @@ def get_parser():
     argue.outfile(parser)
     return parser
 
-def parse_args(args):
-    return argue.parse_inoutfile(args)
-
 def main(args):
-    args = parse_args(args)
     with as_handle(args.outfile, 'w') as outfile:
         for infile in args.infiles:
             name = Path(infile).stem
