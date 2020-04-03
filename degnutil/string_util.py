@@ -7,6 +7,16 @@ This script is for utilities related to strings and text.
 """
 
 
+def parse_floatint(v):
+    """
+    Parse a string known to contain either float or int.
+    :param v: string representation of an int or float
+    :return: int or float
+    """
+    try: return int(v)
+    except TypeError: return float(v)
+
+
 def parse_number(v):
     """
     Given a string that is a number, convert it to the correct number type.
