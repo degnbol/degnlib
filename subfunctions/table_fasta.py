@@ -16,9 +16,7 @@ def get_parser():
     return parser
 
 def parse_args(args):
-    argue.parse_inoutfile(args)
-    args.infile, args.outfile = args.inoutfile
-    return args
+    return argue.parse_inoutfile(args)
 
 def column_index(header, key_or_index):
     """

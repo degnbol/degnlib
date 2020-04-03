@@ -172,4 +172,6 @@ def parse_inoutfile(args):
     if args.inoutfile[1] == "-":
         args.inoutfile[1] = sys.stdout
     
+    args.infile, args.outfile = args.inoutfile
+    
     return args

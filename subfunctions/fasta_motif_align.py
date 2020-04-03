@@ -15,10 +15,11 @@ def get_parser():
     argue.inoutfile(parser)
     argue.delimiter(parser)
     parser.add_argument("-m", "--motif", required=True, 
-                        help="Motif file with PFM(s) (Position Frequency Matrix). "
+                        help="Motif file with PFM(s) (Position Frequency Matrix), e.g. simply a whitespace delimited matrix of numbers."
                              "Optionally provide name for each motif to match against sequence IDs. "
                              "File format: alignment position along rows, alphabet along columns. "
-                             "Scanning for numbers to make the PFM(s), closest text row before each PFM belongs to the PFM (unless it is alphabet).")
+                             "Scanning for numbers to make the PFM(s), closest text row before each PFM belongs to the PFM (unless it is alphabet). "
+                             "MEME format can also be used.")
     parser.add_argument("-b", "--bg-freq", nargs="+", default=None,
                         help="Background frequencies for each letter of the alphabet. "
                              "Can be values given directly or as a file."
@@ -33,7 +34,6 @@ def get_parser():
 
 def parse_args(args):
     argue.parse_inoutfile(args)
-    args.infile, args.outfile = args.inoutfile
     
     if args.bg_freq is not None:
         if len(args.bg_freq) == 1:
@@ -52,12 +52,12 @@ def get_PWM(motif, bg_freq=None):
     :param bg_freq: background frequencies
     :return: PWM
     """
-    try: is_PPM = motif.dtype == float
+    try: is_empPPM = motif.dtype == float
     except AttributeError:
-        is_PPM = all(motif.dtypes == float)
-        assert all((motif.dtypes == float) == is_PPM), "inconsistent dtypes in motif pandas array"
-    if is_PPM:
-        motif = mot.PPM2PFM(motif)
+        is_empPPM = all(motif.dtypes == float)
+        assert all((motif.dtypes == float) == is_empPPM), "inconsistent dtypes in motif pandas array"
+    if is_empPPM:
+        motif = mot.empPPM2PFM(motif)
     motif = mot.PFM2PPM(motif, bg_freq, alpha=0.1)
     motif = mot.PPM2PWM(motif, bg_freq)
     return motif
@@ -119,7 +119,15 @@ def align(record, PWM, alphabet=None):
 
 def main(args):
     args = parse_args(args)
-    motif = mot.read_motifs(args.motif, args.delimiter)
+    try: meme = mot.read_meme(args.motif)
+    except ValueError: motif = mot.read_motifs(args.motif, args.delimiter)
+    else:
+        motif = meme["empPPM"]
+        # potentially convert to PFM, this will mean it will not have sample size estimated in get_PWM later
+        if meme["n_samples"]: motif *= meme["n_samples"]
+        if args.alphabet is None: args.alphabet = meme["alphabet"]
+        if args.bg_freq is None: args.bg_freq = meme["bg_freq"]
+        
     
     # get PWM(s) from the provided PFM(s) or empirical PPM(s)
     if isinstance(motif, dict):
@@ -144,6 +152,4 @@ def main(args):
 
 
 if __name__ == '__main__':
-    parsed_args = get_parser().parse_args()
-    main(parsed_args)
-
+    main(get_parser().parse_args())
