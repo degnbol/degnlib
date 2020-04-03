@@ -2,12 +2,12 @@
 import numpy as np
 import pandas as pd
 from Bio import File
+from degnutil.string_util import parse_floatint
 
 """
 This script is for motif related functions. 
 It is not meant to be run on its own, but rather support other scripts.
 """
-
 
 def read_motifs(handleish, delimiter=None, skip='#'):
     """
@@ -127,19 +127,19 @@ def _read_motif(text_lines, number_lines, delimiter=None):
     return text_lines[-1], array
 
 
-def PPM2PFM(PPM):
+def empPPM2PFM(empPPM):
     """
     Empirical PPM = PFM / n_samples => PFM = PPM * n_samples.
     This function is used when n_samples is unknown. It is estimated from the smallest non-zero value. 
-    :param PPM: empirical Position Probability Matrix
+    :param empPPM: empirical Position Probability Matrix
     :return: PFM (Position Frequency Matrix)
     """
     # in order to handle both numpy and pandas array
-    _PPM = np.asarray(PPM)
-    assert _PPM.dtype == float
+    _empPPM = np.asarray(empPPM)
+    assert _empPPM.dtype == float
     # n_samples >= n_samples_est
-    n_samples_est = 1/min(_PPM[_PPM > 0])
-    return PPM * n_samples_est
+    n_samples_est = 1/min(_empPPM[_empPPM > 0])
+    return empPPM * n_samples_est
 
 
 def PFM2PPM(PFM, bg_freq=None, alpha=0.0001):
@@ -191,3 +191,77 @@ def PPM2PWM(PPM, bg_freq=None):
     # same divisions performed on each row, meaning motif shape = (#positions, len(alphabet)) 
     # works for dict bg_freq and pandas PPM or numpy 1d array bg_freq with either pandas or numpy PPM
     return np.log2(PPM / bg_freq)
+
+
+def read_meme(handleish):
+    """
+    MEME minimal format described here:
+    http://meme-suite.org/doc/meme-format.html
+    Reading MEME old format is implemented in Bio.motifs.meme but Bio.motifs.minimal is still under development, 
+    so we write a basic replacement here.
+    :param handleish: file handle or filename
+    :return: {"alphabet":[letter,...], "bg_freq":{letter:bg_freq,...}, "empPPM":{name:empPPM,...}, "n_samples":{name:n_samples,...}} 
+    """
+    alphabet, bg_freq, empPPM, n_samples = None, None, {}, {}
+    name = None
+    
+    with File.as_handle(handleish) as infile:
+        if not next(infile).startswith("MEME version"):
+            raise ValueError("File not in MEME format")
+        
+        for line in infile:
+            line = line.strip()
+            if not line: continue
+            if line.startswith("ALPHABET="):
+                alphabet = line[len("ALPHABET="):].lstrip()
+                # minimal meme format allows for multi-line alphabets. Let's not worry about that if we don't have to.
+                if not alphabet.isalpha(): 
+                    raise NotImplementedError("Multi-line alphabet descriptions not supported yet.")
+                alphabet = list(alphabet)
+            
+            # strand line is currently ignored
+            
+            elif line.startswith("Background letter frequencies"):
+                bg_freq = {}
+                for bg_freq_line in infile:
+                    bg_freq_line = bg_freq_line.strip()
+                    if not bg_freq_line: break
+                    if bg_freq_line.startswith("MOTIF"):  # read past bg freq
+                        name = bg_freq_line.split()[1]  # ignore alternative names
+                        break
+
+                    bg_freq_line = bg_freq_line.split()
+                    # append to dict, handles multi-line description
+                    bg_freq = {**bg_freq, **dict(zip(bg_freq_line[::2], bg_freq_line[1::2]))}
+            
+            elif line.startswith("MOTIF"):
+                name = bg_freq_line.split()[1]  # ignore alternative names
+            
+            elif line.startswith("letter-probability matrix:"):
+                mat_info = line[len("letter-probability matrix:"):].lstrip().split()
+                mat_info = dict([(k.rstrip('='), parse_floatint(v)) for k,v in zip(mat_info[::2], mat_info[1::2])])
+                if "alength" in mat_info and alphabet is not None:
+                    assert mat_info["alength"] == len(alphabet)
+                if "nsites" in mat_info:
+                    n_samples[name] = mat_info["nsites"]
+                # read the matrix numbers
+                empPPM[name] = []
+                for mat_line in infile:
+                    mat_line = mat_line.strip()
+                    if not mat_line: break
+                    if mat_line.startwsith("MOTIF"):
+                        name = mat_line.split()[1]  # ignore alternative names
+                        break
+                    empPPM[name].append(mat_line.split())
+                    if "alength" in mat_info:
+                        assert len(mat_line) == len(mat_info["alength"])
+    
+    # parse text in mats
+    for k,v in empPPM.items():
+        empPPM[k] = np.asarray(v, dtype=float)
+    # assign column names
+    if alphabet is not None:
+        for k,v in empPPM.items():
+            empPPM[k] = pd.DataFrame(v, columns=alphabet)
+    
+    return {"alphabet": alphabet, "bg_freq": bg_freq, "empPPM": empPPM, "n_samples": n_samples}
