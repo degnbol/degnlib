@@ -66,6 +66,8 @@ def yield_pdb_sequences(structure):
         origin = chain.child_list[0].id[1]
         assert type(origin) is int
         seq = [res.resname.strip() for res in chain]
+        # in the case of pdb files a 3 letter code will generally mean it is amino acids, 
+        # although there can be exceptions e.g. GTP
         is_aa = all(len(l) == 3 for l in seq)
         if not is_aa: assert all(len(l) == 1 for l in seq), "Inconsistent coding lengths in sequence"
         seq = "".join(seq)
