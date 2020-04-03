@@ -60,19 +60,17 @@ def yield_pdb_sequences(structure):
     """
     Get the sequence, chain name and residue index for the first letter 
     :param structure: pdb structure
-    :return: iterator, each element is (string seq, string chain, int origin)
+    :return: iterator, each element is (string seq, string chain, int origin, string alphabet)
     """
     for chain in structure.get_chains():
         origin = chain.child_list[0].id[1]
         assert type(origin) is int
         seq = [res.resname.strip() for res in chain]
-        # amino acid sequence?
-        if all(len(l) == 3 for l in seq):
-            seq = seq1("".join(seq))
-        else:
-            assert all(len(l) == 1 for l in seq), "Inconsistent coding lengths in sequence"
-            seq = "".join(seq)
-            
-        yield seq, chain.id, origin
+        is_aa = all(len(l) == 3 for l in seq)
+        if not is_aa: assert all(len(l) == 1 for l in seq), "Inconsistent coding lengths in sequence"
+        seq = "".join(seq)
+        if is_aa: seq = seq1(seq)
+        
+        yield seq, chain.id, origin, 'prot' if is_aa else 'nucl'
 
 
