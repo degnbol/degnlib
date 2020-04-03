@@ -151,7 +151,7 @@ def infiles(parser, help="Input file(s), default is stdin."):
     parser.add_argument('infiles', nargs="*", default=[sys.stdin], help=help)
 
 def outfile(parser, help="Output file, default is stdout."):
-    parser.add_argument('outfile', nargs='?', default=sys.stdout, help=help)
+    parser.add_argument('-o', '--out', dest='outfile', default=sys.stdout, help=help)
 
 def inoutfile(parser, help="An input file and an output file."):
     parser.add_argument('inoutfile', nargs='*', default=[sys.stdin, sys.stdout], help=help)
