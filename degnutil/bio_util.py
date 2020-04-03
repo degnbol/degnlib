@@ -6,9 +6,10 @@ This script is for utilities related to bio, specifically the Bio package.
 from Bio import SeqIO, File
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
+from Bio.SeqUtils import seq1
 from numpy import ndim
-
-
+from Bio.PDB import PDBParser
+from pathlib import Path
 
 def sequence(seq, id, name="", description="", dbxrefs=None, features=None, annotations=None, letter_annotations=None):
     """
@@ -50,4 +51,28 @@ def write(seqs, ids, handleish):
         for seq, _id in zip(seqs, ids):
             handle.write(">{}\n{}\n".format(_id, seq))
     
+
+def read_pdb(filename):
+    return PDBParser().get_structure(Path(filename).stem, filename)
+
+
+def yield_pdb_sequences(structure):
+    """
+    Get the sequence, chain name and residue index for the first letter 
+    :param structure: pdb structure
+    :return: iterator, each element is (string seq, string chain, int origin)
+    """
+    for chain in structure.get_chains():
+        origin = chain.child_list[0].id[1]
+        assert type(origin) is int
+        seq = [res.resname.strip() for res in chain]
+        # amino acid sequence?
+        if all(len(l) == 3 for l in seq):
+            seq = seq1("".join(seq))
+        else:
+            assert all(len(l) == 1 for l in seq), "Inconsistent coding lengths in sequence"
+            seq = "".join(seq)
+            
+        yield seq, chain.id, origin
+
 
