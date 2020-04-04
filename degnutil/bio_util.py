@@ -3,13 +3,40 @@
 """
 This script is for utilities related to bio, specifically the Bio package.
 """
+import sys
 from Bio import SeqIO, File
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
-from Bio.SeqUtils import seq1
-from numpy import ndim
 from Bio.PDB import PDBParser
+from Bio.Data import IUPACData
+from numpy import ndim
 from pathlib import Path
+
+
+def get_three2one():
+    """
+    Inspired by Bio.SeqUtils.seq1
+    :return: dict
+    """
+    three2one = dict((k.upper(), v) for k, v in IUPACData.protein_letters_3to1_extended.items())
+    three2one['TER'] = '*'
+    return three2one
+
+
+def three2one(seq, undef_code='X'):
+    """
+    
+    :param seq: list of 3 letter codes 
+    :param undef_code: code to use for unknown 3 letter codes
+    :return: list of 1 letter codes
+    """
+    _three2one = get_three2one()
+    try:
+        return [_three2one[c.upper()] for c in seq]
+    except KeyError:
+        sys.stderr.write("Unknown codes: " + str([c for c in seq if c.upper() not in _three2one]) + '\n')
+        return [_three2one.get(c.upper(), undef_code) for c in seq]
+
 
 def sequence(seq, id, name="", description="", dbxrefs=None, features=None, annotations=None, letter_annotations=None):
     """
@@ -50,7 +77,7 @@ def write(seqs, ids, handleish):
     with File.as_handle(handleish, 'w') as handle:
         for seq, _id in zip(seqs, ids):
             handle.write(">{}\n{}\n".format(_id, seq))
-    
+
 
 def read_pdb(filename):
     return PDBParser().get_structure(Path(filename).stem, filename)
@@ -64,15 +91,14 @@ def yield_pdb_sequences(structure):
     """
     for chain in structure.get_chains():
         origin = chain.child_list[0].id[1]
-        assert type(origin) is int
-        seq = [res.resname.strip() for res in chain]
-        # in the case of pdb files a 3 letter code will generally mean it is amino acids, 
-        # although there can be exceptions e.g. GTP
-        is_aa = all(len(l) == 3 for l in seq)
-        if not is_aa: assert all(len(l) == 1 for l in seq), "Inconsistent coding lengths in sequence"
-        seq = "".join(seq)
-        if is_aa: seq = seq1(seq)
-        
-        yield seq, chain.id, origin, 'prot' if is_aa else 'nucl'
+        # hetflag id[0] == ' ' means it is not water ('W') or a heterogen residue (regex 'H.*')
+        # https://www.wwpdb.org/documentation/file-format-content/format33/sect4.html
+        seq = [res.resname.strip() for res in chain if res.id[0] == ' ']
+        # in the case of pdb files a 3 letter code will mean it is amino acids
+        if all(len(l) == 3 for l in seq):
+            yield "".join(three2one(seq)), chain.id, origin, 'prot'
+        else:
+            assert all(len(l) == 1 for l in seq), "Inconsistent code lengths (should be 3 or 1 in all cases)"
+            yield "".join(seq), chain.id, origin, 'nucl'
 
 
