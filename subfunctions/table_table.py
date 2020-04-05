@@ -32,6 +32,5 @@ def main(args):
 
 
 if __name__ == '__main__':
-    parsed_args = get_parser().parse_args()
-    main(parsed_args)
+    main(get_parser().parse_args())
 
