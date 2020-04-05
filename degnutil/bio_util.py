@@ -4,38 +4,28 @@
 This script is for utilities related to bio, specifically the Bio package.
 """
 import sys
-from Bio import SeqIO, File
+from Bio import File
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 from Bio.PDB import PDBParser
-from Bio.Data import IUPACData
-from numpy import ndim
+from Bio.PDB.Polypeptide import PPBuilder
+from Bio.Data.SCOPData import protein_letters_3to1
+from numpy import ndim, unique, asarray
 from pathlib import Path
 
 
-def get_three2one():
-    """
-    Inspired by Bio.SeqUtils.seq1
-    :return: dict
-    """
-    three2one = dict((k.upper(), v) for k, v in IUPACData.protein_letters_3to1_extended.items())
-    three2one['TER'] = '*'
-    return three2one
-
-
-def three2one(seq, undef_code='X'):
+def three2one(seq3, undef_code='X'):
     """
     
-    :param seq: list of 3 letter codes 
+    :param seq3: list of 3 letter codes 
     :param undef_code: code to use for unknown 3 letter codes
     :return: list of 1 letter codes
     """
-    _three2one = get_three2one()
-    try:
-        return [_three2one[c.upper()] for c in seq]
-    except KeyError:
-        sys.stderr.write("Unknown codes: " + str([c for c in seq if c.upper() not in _three2one]) + '\n')
-        return [_three2one.get(c.upper(), undef_code) for c in seq]
+    seq1 = [protein_letters_3to1.get(c.upper(), undef_code) for c in seq3]
+    if 'X' in seq1:
+        unknowns = unique([seq3[i] for i in range(len(seq3)) if seq1[i] == 'X'])
+        sys.stderr.write("Unknown codes: " + str(unknowns) + '\n')
+    return seq1
 
 
 def sequence(seq, id, name="", description="", dbxrefs=None, features=None, annotations=None, letter_annotations=None):
@@ -85,20 +75,31 @@ def read_pdb(filename):
 
 def yield_pdb_sequences(structure):
     """
-    Get the sequence, chain name and residue index for the first letter 
+    Get the sequence, chain name and residue index for the first letter.
+    hetflag id[0] == ' ' means it is not water ('W') or a heterogen residue (regex 'H.*')
+    https://www.wwpdb.org/documentation/file-format-content/format33/sect4.html
     :param structure: pdb structure
-    :return: iterator, each element is (string seq, string chain, int origin, string alphabet)
+    :return: iterator, each element is (Seq seq, string chain, int origin, string alphabet)
     """
+    ppb = PPBuilder()
     for chain in structure.get_chains():
-        origin = chain.child_list[0].id[1]
-        # hetflag id[0] == ' ' means it is not water ('W') or a heterogen residue (regex 'H.*')
-        # https://www.wwpdb.org/documentation/file-format-content/format33/sect4.html
-        seq = [res.resname.strip() for res in chain if res.id[0] == ' ']
-        # in the case of pdb files a 3 letter code will mean it is amino acids
-        if all(len(l) == 3 for l in seq):
-            yield "".join(three2one(seq)), chain.id, origin, 'prot'
+        pps = ppb.build_peptides(chain)
+        if len(pps) == 0:  # not amino acids
+            seq = [res.resname.strip().ljust(3) for res in chain]
+            waters = asarray(seq)=='HOH'
+            n_waters = sum(waters)
+            # remove water from end, it should not be found other places
+            assert n_waters == sum(waters[len(seq)-n_waters:len(seq)]), "Not all waters are at the end"
+            seq = three2one(seq[0:len(seq)-n_waters])
+            # .rstrip(X) to remove trailing special atoms, e.g. MG, CA, ...
+            yield ''.join(seq).rstrip('X'), chain.id, chain.child_list[0].id[1], 'nucl'
         else:
-            assert all(len(l) == 1 for l in seq), "Inconsistent code lengths (should be 3 or 1 in all cases)"
-            yield "".join(seq), chain.id, origin, 'nucl'
-
-
+            # position of last residue in last peptide
+            end = pps[-1][-1].id[1]
+            seq = asarray(['-'] * end)
+            for pp in pps:
+                # -1 since it is 1-indexed
+                pos = asarray([res.id[1] for res in pp]) - 1
+                seq[pos] = list(pp.get_sequence())
+            yield ''.join(seq).strip('-'), chain.id, pps[0][0].id[1], 'prot'
+            
