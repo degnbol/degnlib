@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from datetime import timedelta
-from numpy import binary_repr
+import numpy as np
 
 """
 This script is for utilities related to strings and text.
@@ -124,7 +124,7 @@ def binary(num, width=None):
     :return: 
     """
     if width == 0: return ''
-    return binary_repr(num, width)
+    return np.binary_repr(num, width)
 
 
 def subslice(string, start, end, origin=0, pad=0):
@@ -142,6 +142,7 @@ def subslice(string, start, end, origin=0, pad=0):
     end = min(len(string), max(start, end - origin + pad + 1))  # +1 since it is an inclusive index
     return slice(start, end)
 
+
 def substring(string, start, end, origin=0, pad=0):
     """
     Get a substring, which lacks python's negative indexes and index step size.
@@ -155,4 +156,12 @@ def substring(string, start, end, origin=0, pad=0):
     """
     return string[subslice(string, start, end, origin, pad)]
 
+
+def count_uppercase(string):
+    """
+    
+    :param string: str, Seq, or SeqRecord 
+    :return: int
+    """
+    return sum(np.char.asarray(list(string)).isupper())
 
