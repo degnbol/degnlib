@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-import sys
 import argparse
 from degnutil import argument_parsing as argue, bio_util as bio
-from Bio import File, SeqIO
+from Bio import File
 import numpy as np
+import warnings
+# The line "col = np.where(key_or_index == header)[0]" in column_index causes a future warning.
+# The future behavior was the intended behavior, however it fails comparison of 0 == array(['a', 'b']) due to difference in types.
+# The result is the same since it returns False. It would only be a problem if we had e.g. 0 == array(['a', 'b', 0]),
+# but the array will always be read as string.
+warnings.simplefilter(action='ignore', category=FutureWarning)
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Convert a table to fasta.")
     argue.inoutfile(parser)
     argue.delimiter(parser)
     parser.add_argument("-i", "--id", default=[0], nargs="*", help="Name or index of sequence ID column(s). Default=[0].")
-    parser.add_argument("-s", "--seq", default=1, help="Sequence column number or name. Default=1.")
+    parser.add_argument("-s", "--seq", default=-1, help="Sequence column number or name. Default=-1 (last column).")
     parser.add_argument("-H", "--header", action="store_true", help="Flag if file has header to make sure first line is not considered a sequence record. "
                                                                     "If -i or -s contains header names, it will not be necessary to set this flag.")
     return parser
@@ -53,6 +58,5 @@ def main(args):
     
 
 if __name__ == '__main__':
-    parsed_args = get_parser().parse_args()
-    main(parsed_args)
+    main(get_parser().parse_args())
 
