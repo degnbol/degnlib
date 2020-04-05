@@ -10,7 +10,7 @@ from Bio.Seq import Seq
 from Bio.PDB import PDBParser
 from Bio.PDB.Polypeptide import PPBuilder
 from Bio.Data.SCOPData import protein_letters_3to1
-from numpy import ndim, unique, asarray
+import numpy as np
 from pathlib import Path
 
 
@@ -23,7 +23,7 @@ def three2one(seq3, undef_code='X'):
     """
     seq1 = [protein_letters_3to1.get(c.upper(), undef_code) for c in seq3]
     if 'X' in seq1:
-        unknowns = unique([seq3[i] for i in range(len(seq3)) if seq1[i] == 'X'])
+        unknowns = np.unique([seq3[i] for i in range(len(seq3)) if seq1[i] == 'X'])
         sys.stderr.write("Unknown codes: " + str(unknowns) + '\n')
     return seq1
 
@@ -60,7 +60,7 @@ def write(seqs, ids, handleish):
     :param handleish: 
     :return: 
     """
-    if ndim(seqs) == 0:
+    if np.ndim(seqs) == 0:
         seqs = [seqs]
         ids  = [ids]
     
@@ -86,7 +86,7 @@ def yield_pdb_sequences(structure):
         pps = ppb.build_peptides(chain)
         if len(pps) == 0:  # not amino acids
             seq = [res.resname.strip().ljust(3) for res in chain]
-            waters = asarray(seq)=='HOH'
+            waters = np.asarray(seq)=='HOH'
             n_waters = sum(waters)
             # remove water from end, it should not be found other places
             assert n_waters == sum(waters[len(seq)-n_waters:len(seq)]), "Not all waters are at the end"
@@ -96,10 +96,10 @@ def yield_pdb_sequences(structure):
         else:
             # position of last residue in last peptide
             end = pps[-1][-1].id[1]
-            seq = asarray(['-'] * end)
+            seq = np.asarray(['-'] * end)
             for pp in pps:
                 # -1 since it is 1-indexed
-                pos = asarray([res.id[1] for res in pp]) - 1
+                pos = np.asarray([res.id[1] for res in pp]) - 1
                 seq[pos] = list(pp.get_sequence())
             yield ''.join(seq).strip('-'), chain.id, pps[0][0].id[1], 'prot'
-            
+
