@@ -6,9 +6,7 @@ import re
 import subprocess
 import shutil
 import logging
-import random
 from degnutil import string_util as st
-from degnutil.get_key import getch
 
 """
 This script is for IO related functions that are not specifically reading or writing files. 
@@ -62,6 +60,8 @@ def confirm(prompt):
     :param prompt: string message to use as prompt
     :return: True if y is pressed, False otherwise
     """
+    from degnutil.get_key import getch
+    
     while True:
         print(prompt, end='', flush=True)
         inp = getch().lower()
@@ -98,7 +98,6 @@ def get_terminal_height():
     :return: int terminal width
     """
     return shutil.get_terminal_size((80, 20))[1]
-
 
 
 def get_memory_use():
@@ -170,6 +169,8 @@ def save_stream(stream):
     but you are reading the infile multiple times.
     :return: string name of path, i.e. "/tmp/stream_<random number>"
     """
+    import random
+    
     memory_filename = "/tmp/stream_" + str(random.randint(0, 999999))
     with open(memory_filename, 'w') as memory_file:
         memory_file.write(stream.read())
@@ -205,3 +206,52 @@ def open_(filename, mode='r'):
     """
     try: return open(filename, mode)
     except TypeError: return filename
+
+
+def script_path():
+    return os.path.realpath(sys.modules['__main__'].__file__)
+
+def script_dir():
+    return os.path.dirname(script_path())
+
+
+def dynamic_parser(pattern, description=None):
+    """
+    A dynamic parser that only loads method named "get_parser" from each submodule.
+    :param pattern: relative path to files that should be added. Should have an asterisk to match multiple scripts. 
+    Should probably be relative to package root (degnlib), haven't tested anything else.
+    :param description: Text description for parser to print in help messages.
+    :return: ArgumentParser
+    """
+    from degnutil.argument_parsing import subparser_group
+    from argparse import ArgumentParser
+    from pathlib import Path
+    from glob import iglob
+    
+    assert '*' in pattern
+    
+    parser = ArgumentParser(description=description)
+    subparsers = subparser_group(parser)
+
+    package = script_dir()
+    for module in iglob(package + "/" + pattern):
+        module = str(Path(module).relative_to(package).with_suffix('')).replace('/', '.')
+        module_parser = getattr(__import__(module, fromlist=["get_parser"]), "get_parser")
+        # name is based on what is unique for each submodule so we trim away the common parts.
+        name = module[pattern.find('*'):].replace('_', '-')
+        subparsers.add_parser(name, parents=[module_parser()], add_help=False).set_defaults(function=module)
+
+    return parser
+
+
+def dynamic_main(parser):
+    """
+    A dynamic call to a main function.
+    Using subparsers the parser can sometimes lack the function attribute in which case the help is printed. 
+    :param parser: a parser with either a attribute function referring to a script with attribute main
+    :return: None
+    """
+    parsed_args = parser.parse_args()
+    if hasattr(parsed_args, "function"):
+        getattr(__import__(parsed_args.function, fromlist=["main"]), "main")(parsed_args)
+    else: parser.print_help()

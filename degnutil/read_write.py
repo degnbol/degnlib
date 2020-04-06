@@ -184,6 +184,14 @@ def read_vector(handleish, delimiter=None):
     raise IOError("File content not recognized as vector.")
 
 
+def yield_field(strings, key, fieldsep=" ", kvsep="="):
+    if np.ndim(strings) == 0: strings = [strings]
+    for string in strings:
+        for field in string.split(fieldsep):
+            kv = field.split(kvsep)
+            if len(kv) == 2 and kv[0] == key: yield kv[1]
+
+
 
 
 

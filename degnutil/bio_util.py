@@ -52,21 +52,15 @@ def copy_seq(record):
                      record.features, record.annotations, record.letter_annotations)
 
 
-def write(seqs, ids, handleish):
+def write(seq, id, handle):
     """
-    Write fasta format to file with unwrapped sequences.
-    :param seqs: one or more string sequences
-    :param ids: one or more string ids
-    :param handleish: 
+    Write a fasta format entry.
+    :param seq: 
+    :param id: 
+    :param handle: 
     :return: 
     """
-    if np.ndim(seqs) == 0:
-        seqs = [seqs]
-        ids  = [ids]
-    
-    with File.as_handle(handleish, 'w') as handle:
-        for seq, _id in zip(seqs, ids):
-            handle.write(">{}\n{}\n".format(_id, seq))
+    handle.write(">{}\n{}\n".format(id, seq))
 
 
 def read_pdb(filename):

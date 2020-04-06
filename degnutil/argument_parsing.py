@@ -175,3 +175,4 @@ def parse_inoutfile(args):
     args.infile, args.outfile = args.inoutfile
     
     return args
+
