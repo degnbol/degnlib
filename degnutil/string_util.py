@@ -165,3 +165,12 @@ def count_uppercase(string):
     """
     return sum(np.char.asarray(list(string)).isupper())
 
+
+def delete_lowercase(string):
+    """
+    Lowercase letters deleted from sequence.
+    :param string: str, Seq, or SeqRecord
+    :return: str
+    """
+    arr = np.char.asarray(list(string))
+    return ''.join(arr[~arr.islower()])
