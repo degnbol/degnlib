@@ -4,12 +4,12 @@
 This script is for utilities related to bio, specifically the Bio package.
 """
 import sys
-from Bio import File
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 from Bio.PDB import PDBParser
 from Bio.PDB.Polypeptide import PPBuilder
 from Bio.Data.SCOPData import protein_letters_3to1
+from Bio.File import as_handle
 import numpy as np
 from pathlib import Path
 
@@ -52,15 +52,19 @@ def copy_seq(record):
                      record.features, record.annotations, record.letter_annotations)
 
 
-def write(seq, id, handle):
+
+### IO ###
+
+
+def write(seq, description, handle):
     """
     Write a fasta format entry.
     :param seq: 
-    :param id: 
+    :param description: 
     :param handle: 
     :return: 
     """
-    handle.write(">{}\n{}\n".format(id, seq))
+    handle.write(">{}\n{}\n".format(description, seq))
 
 
 def read_pdb(filename):
@@ -97,3 +101,34 @@ def yield_pdb_sequences(structure):
                 seq[pos] = list(pp.get_sequence())
             yield ''.join(seq).strip('-'), chain.id, pps[0][0].id[1], 'prot'
 
+
+def read_selex(handleish):
+    """
+    Read a selex format file which is just a tab-separated file with name then sequence, 
+    except sequences are potentially written in chunks, to avoid long lines
+    :param handleish: filename or handle
+    :return: ([str name, ...], [str seq, ...])
+    """
+    names, seqs = [], []
+    with as_handle(handleish) as infile:
+        # read first chunk of each record
+        for line in infile:
+            line = line.strip()
+            if not line: break
+            name, chunk = line.split()
+            names.append(name)
+            seqs.append(chunk)
+        
+        i = 0
+        for line in infile:
+            line = line.strip()
+            if not line:
+                i = 0
+                continue
+            name, chunk = line.split()
+            assert name == names[i], "Name mismatch for selex format"
+            seqs[i] += chunk
+            i += 1
+    
+    return seqs, names
+            
