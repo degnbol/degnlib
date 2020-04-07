@@ -125,7 +125,7 @@ def main(args):
             end   = record.annotations["slice"].stop  + args.origin - 1
             record.description = "%d-%d" % (start, end)
     
-    SeqIO.write(records, args.outfile, "fasta")
+    SeqIO.write(records, args.outfile, "fasta-2line")
            
 
 if __name__ == '__main__':
