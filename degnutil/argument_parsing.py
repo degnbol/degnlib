@@ -120,6 +120,28 @@ def delimiter(parser):
     parser.add_argument("-d", "--sep", default=None, dest="delimiter",
                         help="Delimiter character to separate values in file. Default=whitespace.")
 
+def delimiter_tab(parser):
+    parser.add_argument("-d", "--sep", default='\t', dest="delimiter",
+                        help="Delimiter character to separate values in file. Default=tab.")
+
+def fieldsep(parser):
+    parser.add_argument("--fieldsep", dest="fieldsep", default=' ', help="Sequence id field separator")
+    
+def kvsep(parser):
+    parser.add_argument("--kvsep", default='=', dest="kvsep", help="Sequence id key/value pair separator")
+
+
+def header(parser):
+    """
+    Add header that has defaults fitting for pandas.
+    Read with
+    table = read_pandas(args.infile, sep=args.delimiter, header=args.header)
+    :param parser: 
+    :return: 
+    """
+    parser.add_argument("-H", "--header", action="store_const", default=None, const=0,
+                        help="Set flag to indicate the table has headers.")
+
 
 def nproc(parser, default=None):
     """
