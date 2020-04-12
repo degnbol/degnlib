@@ -21,15 +21,9 @@ def main(args):
     seqs, names = bio.read_selex(args.infile)
     
     # first record should be consensus indicator
-    consensus = np.char.asarray(list(seqs[0]))
-    idx = consensus == 'x'
-    assert all(consensus[~idx] == '.'), "Consensus sequence not recognized"    
-    start, end = np.where(idx)[0][[0,-1]]
-    # make idx for what we want to keep from each sequence
-    idx[0:start] = True
-    idx[end+1:len(idx)] = True
+    idx = ~bio.insertion_index(seqs[0])
     
-    with as_handle(args.outfile) as outfile:
+    with as_handle(args.outfile, 'w') as outfile:
         for seq, name in zip(seqs[1:], names[1:]):
             bio.write(''.join(np.char.asarray(list(seq))[idx]), name, outfile)
     
