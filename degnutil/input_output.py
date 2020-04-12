@@ -194,7 +194,7 @@ def save_if_stream(stream_or_path):
 
 
 def is_stdin_active():
-    return not os.isatty(sys.stdin.fileno())
+    return not sys.stdin.isatty()
 
 
 def open_(filename, mode='r'):
