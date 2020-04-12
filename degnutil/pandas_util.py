@@ -8,6 +8,23 @@ Some functions are typical functions that are made to work the same on both nump
 """
 
 
+def read_pandas(handleish, sep=None, header='infer'):
+    """
+    Simple wrapper for convenience
+    :param handleish: 
+    :param sep: default whitespace
+    :param header: default infer header names but assume there is a header
+    :return: pandas DataFrame
+    """
+    return pd.read_table(handleish, sep='\s+' if sep is None else sep, header=header)
+
+
+def write_pandas(handleish, df, sep="\t"):
+    if sep is None: sep = "\t"
+    df.to_csv(handleish, sep=sep, header=has_columns(df), index=has_rownames(df))
+
+
+
 def sum(array):
     """
     Sum over all values in either a numpy or pandas array
@@ -83,7 +100,7 @@ def col(table, column):
     """
     Get the column of table either specified by key or int index
     :param table: pandas dataframe
-    :param column: 
+    :param column: column name or column int index
     :return: column
     """
     try: return table[column]
@@ -107,7 +124,6 @@ def guess_col(table, column_options):
             except IndexError: pass
             
 
-
 def get_columns(array):
     """
     Get column names from an array assumed to be a 2D table
@@ -116,6 +132,16 @@ def get_columns(array):
     """
     try: return array.columns
     except AttributeError: return list(range(np.atleast_2d(array).shape[1]))
+
+
+def has_columns(df):
+    try: return not isinstance(df.columns, pd.RangeIndex)
+    except AttributeError: return False
+
+
+def has_rownames(df):
+    try: return not isinstance(df.index, pd.RangeIndex)
+    except AttributeError: return False
 
 
 def is_fully_named_pandas(array):
@@ -160,70 +186,6 @@ def to_pandas(array, index=None, columns=None, digits=3):
         array = pd.DataFrame(array, index=index, columns=columns)
     finally:
         return array
-
-
-def to_edges(array, threshold=0.):
-    """
-    Convert an array to DataFrame of edges, using a cutoff to remove weak connections. 
-    The values in the array are put in a column named "weight"
-    :param array: pandas array, column names are from nodes, index names are target nodes
-    :param threshold: float threshold. keep edge with weight x if abs(x) > threshold
-    :return: pandas DataFrame
-    """
-    return pd.DataFrame(list(yield_edges(array, threshold=threshold)), columns=["source", "target", "weight"])
-
-
-def yield_edges(array, threshold=0.):
-    """
-    Yield edges from array. Optional threshold can be used to ignore weak connections.
-    :param array: pandas array, column names are from nodes, index names are target nodes
-    :param threshold: float threshold. yield edge with weight x if abs(x) > threshold
-    :return: generator [source, target, weight]
-    """
-    for source in array:
-        for target in array.index:
-            weight = array[source][target]
-            if abs(weight) > threshold:
-                yield [source, target, weight]
-
-
-def arrays_to_edges(arrays, threshold=0., group=""):
-    """
-    Use multiple arrays where edges are taken from all if they are stronger than a threshold.
-    Optionally values from each group get a descriptor added to a new grouping column to tell them apart.
-    :param arrays: collection of arrays, use dict so dict keys can be used as the descriptor of the array.
-    :param threshold: float threshold to filter edge strength.
-    :param group: string name to use for a new column to tell original arrays apart.
-    :return: pandas DataFrame
-    """
-    try:
-        arrays = {k: to_edges(a, threshold=threshold) for k, a in arrays.items()}
-    except AttributeError:
-        arrays = [to_edges(a, threshold=threshold) for a in arrays]
-    return concat_pandas(arrays, group)
-
-
-def to_nodes(names, **properties):
-    """
-    Convert a collection of names to pandas DataFrame with columns "name", and keys from properties argument.
-    :param names: list or other collection
-    :param properties: keyword properties, e.g. type="pk"
-    :return: pandas DataFrame
-    """
-    nodes = pd.DataFrame(names, columns=["name"])
-    for k, v in properties.items(): nodes[k] = v
-    return nodes
-
-
-def names_to_nodes(names):
-    """
-    Use multiple name lists.
-    Optionally values from each group get a descriptor added to a new grouping column to tell them apart.
-    :param names: collection of name collections, e.g. dict of strings.
-    use dict so dict keys can be used as the descriptor of the list elements.
-    :return: pandas DataFrame
-    """
-    return concat_pandas({k: to_nodes(n) for k, n in names.items()}, group="type")
 
 
 def is_pandas(array):
