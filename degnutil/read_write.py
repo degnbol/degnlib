@@ -185,11 +185,23 @@ def read_vector(handleish, delimiter=None):
 
 
 def yield_field(strings, key, fieldsep=" ", kvsep="="):
+    """
+    Yield field value given a key that is expected to be found once in each string.
+    :param strings: 
+    :param key: 
+    :param fieldsep: 
+    :param kvsep: 
+    :return: yields the value (str) if found for a string, otherwise None
+    """
     if np.ndim(strings) == 0: strings = [strings]
     for string in strings:
+        val = None
         for field in string.split(fieldsep):
             kv = field.split(kvsep)
-            if len(kv) == 2 and kv[0] == key: yield kv[1]
+            if len(kv) == 2 and kv[0] == key:
+                assert val is None, "Field found multiple times."
+                val = kv[1]
+        yield val
 
 
 
