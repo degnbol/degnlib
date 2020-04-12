@@ -12,6 +12,7 @@ from Bio.Data.SCOPData import protein_letters_3to1
 from Bio.File import as_handle
 import numpy as np
 from pathlib import Path
+from degnutil import string_util as st
 
 
 def three2one(seq3, undef_code='X'):
@@ -51,6 +52,35 @@ def copy_seq(record):
     return SeqRecord(record.seq, record.id, record.name, record.description, record.dbxrefs, 
                      record.features, record.annotations, record.letter_annotations)
 
+
+def ungap(seq, gap='-'):
+    """
+    Get an ungapped copy of a sequence by removing gap characters and converting to uppercase 
+    :param seq: SeqRecord 
+    :param gap: str. each character is removed from seq 
+    :return: ungapped uppercase copy of seq
+    """
+    seq = seq.upper()
+    for g in gap: seq.seq = seq.seq.ungap(g)
+    return seq
+
+
+
+def insertion_index(consensus):
+    """
+    Get index of insertions
+    :param consensus: str, Seq or SeqRecord. Contains only 'x' and '.' for consensus and rest
+    :return: index of '.' inside consensus
+    """
+    consensus = np.char.asarray(list(consensus))
+    # make index for what is consensus
+    idx = consensus == 'x'
+    assert all(consensus[~idx] == '.'), "Consensus sequence not recognized"
+    start, end = np.where(idx)[0][[0, -1]]
+    # make reverse idx of insertions
+    idx[0:start] = True
+    idx[end + 1:len(idx)] = True
+    return ~idx
 
 
 ### IO ###
@@ -132,3 +162,21 @@ def read_selex(handleish):
     
     return seqs, names
             
+
+def parse_description(seqs, fieldsep=" ", kvsep="="):
+    """
+    Parse fields in seq description to their annotations dict
+    :param seqs: SeqRecord or [SeqRecord, ...]
+    :param fieldsep: 
+    :param kvsep: 
+    :return: modified seq(s)
+    """
+    if isinstance(seqs, SeqRecord): seqs = [seqs]
+    for seq in seqs:
+        for field in seq.description.split(fieldsep):
+            kv = field.split(kvsep)
+            if len(kv) == 2:
+                seq.annotations[kv[0]] = st.parse_value(kv[1])
+    return seqs
+        
+
