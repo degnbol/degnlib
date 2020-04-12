@@ -6,8 +6,7 @@ from Bio import File, SeqIO
 def get_parser():
     parser = argparse.ArgumentParser(description="Convert fasta to table.")
     argue.inoutfile(parser)
-    parser.add_argument("-d", "--sep", default='\t', dest="delimiter",
-                        help="Delimiter character to separate values in file. Default=tab.")
+    argue.delimiter_tab(parser)
     parser.add_argument("-i", "--id", help='Name of sequence ID column. Default="id" (if -H/--header or -s/--seq is given).')
     parser.add_argument("-s", "--seq", help='Sequence column name. Default="seq" (if -H/--header or -i/--id is given).')
     parser.add_argument("-H", "--header", action="store_true", help="Flag if table should have a header. "
