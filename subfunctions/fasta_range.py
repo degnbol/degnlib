@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 import argparse
-import os, sys
+import os
 import re
 from Bio import SeqIO
-
 from degnutil import argument_parsing as argue
 from degnutil.string_util import subslice
 from degnutil.bio_util import copy_seq
+from degnutil.input_output import log
+
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Return ranges from each sequence.")
@@ -23,7 +24,9 @@ def get_parser():
                              "Default is per sequence in the input fasta file. "
                              "Ignored if range file is not provided.")
     parser.add_argument("-f", "--force", action="store_true", 
-                        help="By default an error is raised when using range match from file and mapping is missing. Set flag to ignore.")
+                        help="By default an error is raised when using range match from file and mapping is missing. "
+                             "Set flag to ignore and skip the sequence with missing range.")
+    argue.quiet(parser)
     
     return parser
     
@@ -34,9 +37,14 @@ def parse_args(args):
     if len(args.range) == 1:
         if os.path.isfile(args.range[0]): return args
         args.range = re.findall("[0-9]+", args.range[0])
+        
+    # make sure optionals is after positionals
+    if os.path.isfile(args.range[-1]):
+        raise argparse.ArgumentTypeError("Looks like optionals have been placed before positionals?")
+    
     if len(args.range) == 2:
         args.range = [int(args.range[0]), int(args.range[1])]
-    if len(args.range) > 2:
+    elif len(args.range) > 2:
         raise argparse.ArgumentTypeError("Range with more than two values not implemented.")
     return args
 
@@ -72,7 +80,7 @@ def read_ranges(filename):
 
 
 def _not_found_warning(notfound):
-    sys.stderr.write("# records not found:\n" + "\n".join(notfound) + "\n")
+    log.warning("Records not found:\n" + "\n".join(notfound) + "\n")
 
 
 def main(args):
@@ -125,7 +133,7 @@ def main(args):
             end   = record.annotations["slice"].stop  + args.origin - 1
             record.description = "%d-%d" % (start, end)
     
-    SeqIO.write(records, args.outfile, "fasta-2line")
+    SeqIO.write(records, args.outfile, "fasta")
            
 
 if __name__ == '__main__':
