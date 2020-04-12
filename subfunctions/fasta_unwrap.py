@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-import sys
 import argparse
-from degnutil import argument_parsing as argue
+from degnutil import argument_parsing as argue, bio_util as bio
 from Bio import SeqIO
+from Bio.File import as_handle
 
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Write unwrapped sequences.")
-    argue.infiles(parser)
-    argue.outfile(parser)
+    argue.inoutfile(parser)
     return parser
-    
+
+def parse_args(args):
+    return argue.parse_inoutfile(args)
+
 def main(args):
-    outfile = SeqIO.FastaIO.FastaWriter(args.outfile, wrap=None)
-    for infile in args.infiles:
-        outfile.write_file(SeqIO.parse(infile, "fasta"))
+    args = parse_args(args)
+    with as_handle(args.outfile, 'w') as outfile:
+        for record in SeqIO.parse(args.infile, "fasta"):
+            bio.write(str(record.seq), record.description, outfile)
+
 
 if __name__ == '__main__':
-    parsed_args = get_parser().parse_args()
-    main(parsed_args)
-
+    main(get_parser().parse_args())
