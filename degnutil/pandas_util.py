@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import numpy as np
 import pandas as pd
+from pandas.api.types import is_integer_dtype
+import re
 
 """
 This script is for utilities related to pandas tables.
@@ -23,6 +25,43 @@ def write_pandas(handleish, df, sep="\t"):
     if sep is None: sep = "\t"
     df.to_csv(handleish, sep=sep, header=has_columns(df), index=has_rownames(df))
 
+
+def read_id_integers(handleish, sep=None, header='infer'):
+    """
+    Similar to function with same name in read_write except here we use pandas in order to return a pandas DataFrame.
+    It makes it easier to deal with headers in the case of being flexible to handle either stream of file.
+    :param handleish: 
+    :param sep: 
+    :param header: 
+    :return: [id,...], [[int,...],...], id column name
+    """
+    df = read_pandas(handleish, sep, header)
+    text_column = None
+    number_columns = []
+    
+    for column, dtype in zip(df, df.dtypes):
+        if is_integer_dtype(dtype):
+            number_columns.append(df[column])
+            continue
+        
+        # match for intervals, i.e. a number in the beginning and end of cell.
+        starts, ends = [], []
+        for cell in df[column]:
+            start, end = re.match("\d+", cell), re.findall("\d+$", cell)
+            if start is not None and len(end) == 1:
+                starts.append(int(start[0]))
+                ends.append(int(end[0]))
+            else: break
+        
+        # convert to intervals
+        if len(starts) == len(df):
+            number_columns.append(starts)
+            number_columns.append(ends)
+        elif text_column is None:  # only the first text column found
+            text_column = column
+    
+    assert text_column is not None, "No text column found"
+    return df[text_column], list(zip(*number_columns)), None if header is None else text_column
 
 
 def sum(array):
@@ -135,6 +174,7 @@ def get_columns(array):
 
 
 def has_columns(df):
+    # might not always work
     try: return not isinstance(df.columns, pd.RangeIndex)
     except AttributeError: return False
 
