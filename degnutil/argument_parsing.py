@@ -140,7 +140,7 @@ def header(parser):
     :return: 
     """
     parser.add_argument("-H", "--header", action="store_const", default=None, const=0,
-                        help="Set flag to indicate the table has headers.")
+                        help="Set flag to indicate the table has a header.")
 
 
 def nproc(parser, default=None):
