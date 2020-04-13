@@ -4,7 +4,8 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 from degnutil import string_util as st, input_output as io
-from Bio import File
+from Bio.File import as_handle
+import re
 
 """
 This script is for reading and writing to files. 
@@ -155,15 +156,16 @@ class Edit:
         self.outfile.__exit__(exc_type, exc_val, exc_tb)
 
 
-def write_class(class_instance, path):
-    import pickle
-    with open(path, 'wb') as fh:
-        pickle.dump(class_instance, fh)
-
 def read_class(path):
     import pickle
     with open(path, 'rb') as fh:
         return pickle.load(fh)
+
+
+def write_class(class_instance, path):
+    import pickle
+    with open(path, 'wb') as fh:
+        pickle.dump(class_instance, fh)
 
 
 def read_vector(handleish, delimiter=None):
@@ -173,7 +175,7 @@ def read_vector(handleish, delimiter=None):
     :param delimiter: default=None meaning whitespace
     :return: list or dict
     """
-    with File.as_handle(handleish) as infile:
+    with as_handle(handleish) as infile:
         array = np.asarray([line.strip().split(delimiter) for line in infile])
         if array.shape[0] == 1: return st.parse_values(array[0,:])
         if array.shape[1] == 1: return st.parse_values(array[:,0])
@@ -193,7 +195,7 @@ def yield_field(strings, key, fieldsep=" ", kvsep="="):
     :param kvsep: 
     :return: yields the value (str) if found for a string, otherwise None
     """
-    if np.ndim(strings) == 0: strings = [strings]
+    if isinstance(strings, str): strings = [strings]
     for string in strings:
         val = None
         for field in string.split(fieldsep):
@@ -203,6 +205,71 @@ def yield_field(strings, key, fieldsep=" ", kvsep="="):
                 val = kv[1]
         yield val
 
+
+def read_text_integers(handleish, sep=None, header=False):
+    """
+    Read and separate text and integers, where integers can be found in the form of ranges, e.g. "4-10"
+    Assert that there is consistent amounts of text and number cells found in each line.
+    :param handleish: 
+    :param sep: 
+    :param header: 
+    :return: [([text,...],[number,...]),...]
+    """
+    texts, numbers = _read_text_integers(handleish, sep, header)
+    n_text, n_numbers = len(texts[0]), len(numbers[0])
+    for text, number in zip(texts, numbers):
+        assert len(text)   == n_text,    "Inconsistent amount of text cells found among rows"
+        assert len(number) == n_numbers, "Inconsistent amount of number cells found among rows"
+    return list(zip(texts, numbers))
+
+
+def read_id_integers(handleish, sep=None, header=False):
+    """
+    Same as read_text_integers except the first text column is the only text column returned.
+    """
+    texts, numbers = _read_text_integers(handleish, sep, header)
+    texts = [t[0] for t in texts]
+    return list(zip(texts, numbers))
+
+
+def read_ranges(handleish, sep=None, header=False):
+    """
+    Same as read_id_integers except there should be exactly two numbers per row.
+    """
+    entries = read_id_integers(handleish, sep, header)
+    for entry in entries:
+        assert len(entry[1]) == 2, "There should be exactly two numbers found in each row."
+    return entries
+
+
+def _read_text_integers(handleish, sep=None, header=False):
+    """
+    Read and separate text and integers, where integers can be found in the form of ranges, e.g. "4-10"
+    :param handleish: 
+    :return: [[text,...],...], [[number,...],...]
+    """
+    texts, numbers = [], []
+    
+    with as_handle(handleish) as fh:
+        if header: next(fh)
+        
+        for line in fh:
+            line = line.strip().split(sep)
+            texts.append([])
+            numbers.append([])
+            for cell in line:
+                try: numbers[-1].append(int(cell))
+                except ValueError: pass
+                else: continue
+                # match for range, i.e. a number in the beginning and end of cell.
+                number = [re.match("\d+", cell), re.findall("\d+$", cell)]
+                if number[0] is not None and len(number[1]) == 1:
+                    numbers[-1].append(int(number[0][0]))
+                    numbers[-1].append(int(number[1][0]))
+                else:
+                    texts[-1].append(cell)
+    
+    return texts, numbers
 
 
 
