@@ -13,6 +13,7 @@ from Bio.File import as_handle
 import numpy as np
 from pathlib import Path
 from degnutil import string_util as st
+import copy
 
 
 def three2one(seq3, undef_code='X'):
@@ -45,12 +46,21 @@ def sequence(seq, id, name="", description="", dbxrefs=None, features=None, anno
     # make sure seq is converted from string to Seq object if it is not already done.
     try: seq = Seq(seq)
     except TypeError: pass
-    return SeqRecord(Seq, id, name, description, dbxrefs, features, annotations, letter_annotations)   
+    return SeqRecord(Seq, id, name, description, dbxrefs, features, annotations, letter_annotations)
 
 
-def copy_seq(record):
-    return SeqRecord(record.seq, record.id, record.name, record.description, record.dbxrefs, 
-                     record.features, record.annotations, record.letter_annotations)
+def slice_seq(record, start=None, stop=None):
+    """
+    Annotations are lost with normal slicing.
+    :param record: 
+    :param start: default=from start of sequence
+    :param stop:  default=until end of sequence
+    :return: sliced SeqRecord with annotations
+    """
+    record = copy.deepcopy(record)
+    record.seq = record.seq[start:stop]
+    return record
+
 
 
 def ungap(seq, gap='-'):
@@ -163,9 +173,9 @@ def read_selex(handleish):
     return seqs, names
             
 
-def parse_description(seqs, fieldsep=" ", kvsep="="):
+def yield_parsed_seqs(seqs, fieldsep=" ", kvsep="="):
     """
-    Parse fields in seq description to their annotations dict
+    Parse fields in seq description to their annotations dict.
     :param seqs: SeqRecord or [SeqRecord, ...]
     :param fieldsep: 
     :param kvsep: 
@@ -177,6 +187,22 @@ def parse_description(seqs, fieldsep=" ", kvsep="="):
             kv = field.split(kvsep)
             if len(kv) == 2:
                 seq.annotations[kv[0]] = st.parse_value(kv[1])
-    return seqs
+        yield seq
         
 
+def yield_deparsed_seqs(seqs, fieldsep=" ", kvsep="="):
+    """
+    Join annotation dicts into strings and put the ID first.
+    :param seqs: 
+    :param fieldsep: 
+    :param kvsep: 
+    :return: 
+    """
+    if isinstance(seqs, SeqRecord): seqs = [seqs]
+    for seq in seqs:
+        annotation_string = fieldsep.join("{}{}{}".format(k,kvsep,v) for k,v in seq.annotations.items())
+        seq.description = seq.id + fieldsep + annotation_string
+        yield seq
+        
+        
+        
