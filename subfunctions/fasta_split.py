@@ -21,8 +21,8 @@ def get_parser():
     parser.add_argument("-0", "--origin", default="origin",
                         help="Index of the first position in sequences or name of the description field with the info. "
                              'By default look for description field with name "origin", otherwise fallback to using 1.')
-    parser.add_argument("-k", "--key",
-                        help="Key in seq descriptions where the value is matched against the text column in the -t/--table file. "
+    parser.add_argument("-a", "--annotation",
+                        help="Seq annotation that is matched against the text column in the -t/--table file. "
                              "Default=seq id. If the table has a header (-H/--header) the default is the text column name.")
     argue.quiet(parser)
     argue.verbose(parser)
@@ -94,22 +94,22 @@ def _split_records(records, location:int, _origin, origin:str="origin"):
     return records, _origin
 
 
-def get_annotation(record, key=None):
+def get_annotation(record, annotation=None):
     """
     :param record: 
-    :param key: name of the annotation key in seq descriptions
+    :param annotation: name of the annotation key in seq descriptions
     :return: identifier that is found in the text column of the table.
     """
-    if key is None: return record.id
-    return record.annotations[key]
+    if annotation is None: return record.id
+    return record.annotations[annotation]
 
 
 def main(args):
     args = parse_args(args)
 
-    keys, integers, keyname = panda.read_id_integers(args.table, args.delimiter, args.header)
+    keys, integers, annotation = panda.read_id_integers(args.table, args.delimiter, args.header)
     # manually setting args.key takes priority over what is found in the file
-    if args.key is None: args.key = keyname
+    if args.annotation is None: args.annotation = annotation
     for v in integers: assert len(v) <= 2, "More than two numbers found in table row(s)."
     for v in integers: assert len(v) > 0, "No numbers found in table row(s)."
     # make mapping from ID to a list of ranges or split positions.
@@ -125,7 +125,7 @@ def main(args):
     
     n_splits = 0
     
-    records = bio.yield_parsed_seqs(SeqIO.parse(args.infile, "fasta"))
+    records = bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"))
     with as_handle(args.outfile, 'w') as outfile:
         if is_ranges:
             for record in records:
