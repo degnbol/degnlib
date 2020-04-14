@@ -9,7 +9,7 @@ from degnutil import argument_parsing as argue, bio_util as bio, pandas_util as 
 
 def get_parser():
     parser = argparse.ArgumentParser(
-        description="Convert locations relative to unaligned sequences into locations relative to consensus origin (1-indexed).")
+        description="Convert locations relative to unaligned sequences into locations relative to consensus origin (0-indexed).")
     argue.inoutfile(parser, help="Table where first text column is keys, and first integer column is locations.")
     argue.delimiter(parser)
     argue.header(parser)
@@ -96,7 +96,7 @@ def main(args):
         if loc_rec is not None:
             table.loc[row.Index, "description"] = loc_rec.description
 
-    table["cons_loc"] = align_locs - cons_start + 1  # +1 for one-indexed
+    table["cons_loc"] = align_locs - cons_start
     table["cons_loc"] = table["cons_loc"].astype(pd.Int64Dtype())  # convert to int type that can contain NA
     panda.write_pandas(args.outfile, table, args.delimiter)
 
