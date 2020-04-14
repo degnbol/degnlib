@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+import argparse
+from pandas.api.types import is_integer_dtype
+import numpy as np
+import pandas as pd
+from Bio import SeqIO
+from degnutil import argument_parsing as argue, bio_util as bio, pandas_util as panda
+
+
+def get_parser():
+    parser = argparse.ArgumentParser(
+        description="Convert locations relative to unaligned sequences into locations relative to consensus origin (1-indexed).")
+    argue.inoutfile(parser, help="Table where first text column is keys, and first integer column is locations.")
+    argue.delimiter(parser)
+    argue.header(parser)
+    parser.add_argument("-s", "--seqs", dest="sequences", required=True,
+                        help="Aligned sequences. Written for hmmalign --outformat selex converted to fasta in mind: "
+                             "First entry should be a consensus sequence with x for consensus and '.' for the rest.")
+    parser.add_argument("-0", "--origin", default="origin",
+                        help='Field name in seq description for index of first letter in sequence. Default="origin".')
+    parser.add_argument("-a", "--annotation",
+                        help="Seq annotation that is matched against the text column in the infile. "
+                             "Default=seq id. If the table has a header (-H/--header) the default is the text column name.")
+    argue.quiet(parser)
+
+    return parser
+
+
+def parse_args(args):
+    return argue.parse_inoutfile(args)
+
+
+def get_annotation(record, annotation=None):
+    """
+    :param record: 
+    :param annotation: name of the annotation key in seq descriptions
+    :return: identifier that is found in the text column of the table.
+    """
+    if annotation is None: return record.id
+    return record.annotations[annotation]
+
+
+def aligned_location(location, records, origins):
+    """
+    Get the location in an alignment, given a location relative to unaligned record origin.
+    :param location: location relative to unaligned record
+    :param records: array of SeqRecord(s). Potential record(s) where the location could be in. 
+    They should all be different regions of the same overall sequence.
+    :param origins: array of ints. Origin(s) of the sequence(s)
+    :return: location in aligned sequence, SeqRecord it aligned to
+    """
+    for i in np.argsort(origins):
+        seq = np.char.array(list(records[i]))
+        un2aligned = np.arange(len(seq))[(seq != '-') & (seq != '.')]
+        if location - origins[i] in range(len(un2aligned)):
+            return un2aligned[location - origins[i]], records[i]
+    return np.nan, None
+
+
+def main(args):
+    args = parse_args(args)
+
+    ## read table
+    table = panda.read_pandas(args.infile, args.delimiter, args.header)
+    key_col, location_col = None, None
+    for col, dtype in zip(table, table.dtypes):
+        if location_col is None and is_integer_dtype(dtype): location_col = col
+        elif key_col is None: key_col = col
+    assert key_col is not None, "No text column found."
+    assert location_col is not None, "No number column found."
+    
+    # manually setting args.key takes priority over what is found in the file.
+    # id will be reserved to mean the sequence id.
+    if args.annotation is None and not is_integer_dtype(key_col) and key_col != 'id': 
+        args.annotation = key_col
+
+    ## read sequences
+    records = list(bio.yield_parsed_records(SeqIO.parse(args.sequences, "fasta")))
+    consensus = np.char.asarray(list(records[0]))
+    assert all((consensus == '.') | (consensus == 'x')), "Unrecognized consensus sequence format."
+    cons_start = np.where(consensus == 'x')[0][0]
+    # filter out seq if origin annotation is missing
+    records = [r for r in records[1:] if args.origin in r.annotations]
+    assert len(records) > 0, "No sequences found with origin annotation."
+    rec_keys = np.char.asarray([get_annotation(r, args.annotation) for r in records])
+
+    align_locs = np.repeat(np.nan, len(table))
+    table["description"] = ""
+    for row in table.itertuples():
+        loc = getattr(row, location_col)
+        idx = np.where(getattr(row, key_col) == rec_keys)[0]
+        loc_recs = [records[i] for i in idx]
+        loc_origins = [r.annotations[args.origin] for r in loc_recs]
+        align_locs[row.Index], loc_rec = aligned_location(loc, loc_recs, loc_origins)
+        # we also wish to update the key column so we can keep track of which range of a sequence the location was found in
+        if loc_rec is not None:
+            table.loc[row.Index, "description"] = loc_rec.description
+
+    table["cons_loc"] = align_locs - cons_start + 1  # +1 for one-indexed
+    table["cons_loc"] = table["cons_loc"].astype(pd.Int64Dtype())  # convert to int type that can contain NA
+    panda.write_pandas(args.outfile, table, args.delimiter)
+
+
+
+if __name__ == '__main__':
+    main(get_parser().parse_args())
