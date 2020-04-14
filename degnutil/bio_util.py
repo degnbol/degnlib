@@ -173,7 +173,7 @@ def read_selex(handleish):
     return seqs, names
             
 
-def yield_parsed_seqs(seqs, fieldsep=" ", kvsep="="):
+def yield_parsed_records(seqs, fieldsep=" ", kvsep="="):
     """
     Parse fields in seq description to their annotations dict.
     :param seqs: SeqRecord or [SeqRecord, ...]
