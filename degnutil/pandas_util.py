@@ -18,7 +18,10 @@ def read_pandas(handleish, sep=None, header='infer'):
     :param header: default infer header names but assume there is a header
     :return: pandas DataFrame
     """
-    return pd.read_table(handleish, sep='\s+' if sep is None else sep, header=header)
+    if sep is None: sep = '\s+'
+    if header is True: header = 0
+    elif header is False: header = None
+    return pd.read_table(handleish, sep=sep, header=header)
 
 
 def write_pandas(handleish, df, sep="\t"):
