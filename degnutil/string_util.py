@@ -139,8 +139,8 @@ def subslice(string, start, end, origin=0, pad=0):
     :return: simple string which is contained somewhere in "string"
     """
     start = max(0, start - origin - pad)
-    end = min(len(string), max(start, end - origin + pad + 1))  # +1 since it is an inclusive index
-    return slice(start, end)
+    stop = min(len(string), max(start, end - origin + pad + 1))  # +1 since it is an inclusive index
+    return slice(start, stop)
 
 
 def substring(string, start, end, origin=0, pad=0):
