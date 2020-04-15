@@ -75,6 +75,16 @@ def slice_seq(record, start=None, stop=None):
     return record
 
 
+def get_id(record, ID):
+    """
+    Get record.id, record.description, or a record annotation.
+    :param record: 
+    :param ID: 
+    :return: 
+    """
+    try: return getattr(record, ID)
+    except AttributeError: return record.annotations[ID]
+
 
 def ungap(seq, gap='-'):
     """

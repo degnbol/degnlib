@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from datetime import timedelta
 import numpy as np
+import re
 
 """
 This script is for utilities related to strings and text.
@@ -174,3 +175,16 @@ def delete_lowercase(string):
     """
     arr = np.char.asarray(list(string))
     return ''.join(arr[~arr.islower()])
+
+
+def re_range(string):
+    """
+    Match for range, i.e. two numbers separated by 1-3 non-alphanumeric character.
+    Could be restricted to only identical non-alphanumeric but maybe it's fine.
+    :param string: str, e.g. "43-234" or "223...121"
+    :return: (int start, int end) or None
+    """
+    if not re.match('\d+\W{1,3}\d+', string): return None
+    return int(re.match("\d+", string)[0][0]), int(re.findall("\d+$", string)[0][0])
+
+
