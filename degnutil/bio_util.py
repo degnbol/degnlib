@@ -16,7 +16,20 @@ from degnutil import string_util as st
 import copy
 
 
-def three2one(seq3, undef_code='X'):
+def three2one(record:SeqRecord, undef_code='X'):
+    """
+    in-place
+    :param record: 
+    :param undef_code: 
+    :return: 
+    """
+    seq = str(record.seq)
+    seq = [seq[i:i+3] for i in range(0, len(seq), 3)]
+    record.seq = Seq(''.join(_three2one(seq, undef_code)), record.seq.alphabet)
+    return record
+
+
+def _three2one(seq3, undef_code='X'):
     """
     
     :param seq3: list of 3 letter codes 
@@ -128,7 +141,7 @@ def yield_pdb_sequences(structure):
             n_waters = sum(waters)
             # remove water from end, it should not be found other places
             assert n_waters == sum(waters[len(seq)-n_waters:len(seq)]), "Not all waters are at the end"
-            seq = three2one(seq[0:len(seq)-n_waters])
+            seq = _three2one(seq[0:len(seq) - n_waters])
             # .rstrip(X) to remove trailing special atoms, e.g. MG, CA, ...
             yield ''.join(seq).rstrip('X'), chain.id, chain.child_list[0].id[1], 'nucl'
         else:
