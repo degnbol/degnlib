@@ -21,6 +21,8 @@ def get_parser():
     parser.add_argument("-a", "--annotation",
                         help="Seq annotation that is matched against the text column in the infile. "
                              "Default=seq id. If the table has a header (-H/--header) the default is the text column name.")
+    parser.add_argument("-i", "--no-insertions", action="store_true", 
+                        help="Set flag if locations should be given relative to consensus without insertions.")
     argue.quiet(parser)
 
     return parser
@@ -78,7 +80,7 @@ def main(args):
     records = list(bio.yield_parsed_records(SeqIO.parse(args.sequences, "fasta")))
     consensus = np.char.asarray(list(records[0]))
     assert all((consensus == '.') | (consensus == 'x')), "Unrecognized consensus sequence format."
-    cons_start = np.where(consensus == 'x')[0][0]
+    cons_start, cons_end = np.where(consensus == 'x')[0][[0,-1]]
     # filter out seq if origin annotation is missing
     records = [r for r in records[1:] if args.origin in r.annotations]
     assert len(records) > 0, "No sequences found with origin annotation."
@@ -96,6 +98,21 @@ def main(args):
         if loc_rec is not None:
             table.loc[row.Index, "description"] = loc_rec.description
 
+    # bool index for insertion
+    insertions = np.zeros(len(consensus), dtype=bool)
+    insertions[cons_start:cons_end + 1] = (consensus == '.')[cons_start:cons_end + 1]  # +1 makes end -> stop
+    # which locations are insertions?
+    _insertions = np.where(insertions)[0]
+    table["insert"] = [loc in _insertions for loc in align_locs]
+
+    if args.no_insertions:
+        w2wo_insert = np.cumsum(~insertions) - 1  # -1 since the first value is true so it becomes 1-indexed
+        for i, loc in enumerate(align_locs):
+            if not np.isnan(loc):
+                align_locs[i] = w2wo_insert[int(loc)]
+        
+
+    # relative to consensus start
     table["cons_loc"] = align_locs - cons_start
     table["cons_loc"] = table["cons_loc"].astype(pd.Int64Dtype())  # convert to int type that can contain NA
     panda.write_pandas(args.outfile, table, args.delimiter)
