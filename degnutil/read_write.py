@@ -229,7 +229,10 @@ def read_id_integers(handleish, sep=None, header=False):
     Same as read_text_integers except the first text column is the only text column returned.
     """
     texts, numbers = _read_text_integers(handleish, sep, header)
-    texts = [t[0] for t in texts]
+    for i, t in enumerate(texts):
+        try: texts[i] = t[0]
+        except IndexError: texts[i] = ""
+    
     return list(zip(texts, numbers))
 
 
@@ -258,7 +261,7 @@ def read_ranges_force(handleish, sep=None, header=False):
         if len(entry[1]) == 1: 
             entries[i] = entry[0], [entry[1][0], entry[1][0]]
         elif len(entry[1]) != 2:
-            log.error("There are rows in the table with neither 1 or 2 integers.")
+            log.error("Not exactly 2 integers found ({}) for id:\t{}".format(entry[1], entry[0]))
             entries[i] = entry[0], None
     return entries
 
@@ -282,13 +285,10 @@ def _read_text_integers(handleish, sep=None, header=False):
                 try: numbers[-1].append(int(cell))
                 except ValueError: pass
                 else: continue
-                # match for range, i.e. a number in the beginning and end of cell.
-                number = [re.match("\d+", cell), re.findall("\d+$", cell)]
-                if number[0] is not None and len(number[1]) == 1:
-                    numbers[-1].append(int(number[0][0]))
-                    numbers[-1].append(int(number[1][0]))
-                else:
-                    texts[-1].append(cell)
+                # match for range, i.e. numbers separated by one or two non-alphabet character.
+                _range = st.re_range(cell)
+                if _range is not None: numbers[-1].extend(_range)
+                else: texts[-1].append(cell)
     
     return texts, numbers
 
