@@ -133,13 +133,13 @@ def kvsep(parser):
 
 def header(parser):
     """
-    Add header that has defaults fitting for pandas.
-    Read with
+    Add header.
+    Can be read with:
     table = read_pandas(args.infile, sep=args.delimiter, header=args.header)
     :param parser: 
     :return: 
     """
-    parser.add_argument("-H", "--header", action="store_const", default=None, const=0,
+    parser.add_argument("-H", "--header", action="store_true",
                         help="Set flag to indicate the table has a header.")
 
 
