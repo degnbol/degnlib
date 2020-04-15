@@ -19,7 +19,7 @@ def get_parser():
     argue.fieldsep(parser)
     argue.kvsep(parser)
     parser.add_argument("-0", "--origin", default="origin",
-                        help="Index of the first position in sequences or name of the description field with the info. "
+                        help="Name of the description field with the info. "
                              'By default look for description field with name "origin", otherwise fallback to using 1.')
     parser.add_argument("-a", "--annotation",
                         help="Seq annotation that is matched against the text column in the -t/--table file. "
@@ -43,7 +43,6 @@ def split_sequence(record, splits, origin:str="origin"):
     :param origin: str key for origin field
     :return: [SeqRecord seq,...]
     """
-    log.debug(record.description)
     records = [record]
     _origin = record.annotations.get(origin, 1)
     for location in np.sort(splits):
@@ -125,7 +124,7 @@ def main(args):
     
     n_splits = 0
     
-    records = bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"))
+    records = bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep)
     with as_handle(args.outfile, 'w') as outfile:
         if is_ranges:
             for record in records:
