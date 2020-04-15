@@ -3,9 +3,10 @@ import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from degnutil import string_util as st, input_output as io
 from Bio.File import as_handle
 import re
+from degnutil import string_util as st, input_output as io
+from degnutil.input_output import log
 
 """
 This script is for reading and writing to files. 
@@ -234,11 +235,31 @@ def read_id_integers(handleish, sep=None, header=False):
 
 def read_ranges(handleish, sep=None, header=False):
     """
-    Same as read_id_integers except there should be exactly two numbers per row.
+    Same as read_id_integers except there should be either two numbers per row or one, 
+    which will become a range from and to that value.
     """
     entries = read_id_integers(handleish, sep, header)
-    for entry in entries:
-        assert len(entry[1]) == 2, "There should be exactly two numbers found in each row."
+    for i, entry in enumerate(entries):
+        # a single number will be made a range only containing that position
+        if len(entry[1]) == 1: 
+            entries[i] = entry[0], [entry[1][0], entry[1][0]]
+        else: assert len(entry[1]) == 2, "There should be exactly two numbers to a range."
+    return entries
+
+
+
+def read_ranges_force(handleish, sep=None, header=False):
+    """
+    Same as read_ranges, except we log errors instead of raising exceptions.
+    """
+    entries = read_id_integers(handleish, sep, header)
+    for i, entry in enumerate(entries):
+        # a single number will be made a range only containing that position
+        if len(entry[1]) == 1: 
+            entries[i] = entry[0], [entry[1][0], entry[1][0]]
+        elif len(entry[1]) != 2:
+            log.error("There are rows in the table with neither 1 or 2 integers.")
+            entries[i] = entry[0], None
     return entries
 
 
