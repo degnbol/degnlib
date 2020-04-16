@@ -42,7 +42,8 @@ def squeeze(seq):
     :return: str
     """
     seq = np.char.asarray(list(seq))
-    up_start, up_end = np.where(seq.isupper())[0][[0,-1]]
+    try: up_start, up_end = np.where(seq.isupper())[0][[0,-1]]
+    except IndexError: return ''.join(seq)  # no uppercase letters, it happens if it is e.g. the consensus sequence
     before_up = np.zeros(len(seq), dtype=bool)
     after_up = np.zeros(len(seq), dtype=bool)
     before_up[:up_start] = True
