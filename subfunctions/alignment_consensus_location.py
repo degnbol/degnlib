@@ -56,7 +56,7 @@ def aligned_location(location, records, origins, gap='-'):
     for i in np.argsort(origins):
         seq = np.char.array(list(records[i]))
         is_gap = np.zeros(len(seq), dtype=bool)
-        for g in gap: is_gap = is_gap | seq == g
+        for g in gap: is_gap = is_gap | (seq == g)
         un2aligned = np.arange(len(seq))[~is_gap]
         if location - origins[i] in range(len(un2aligned)):
             return un2aligned[location - origins[i]], records[i]
