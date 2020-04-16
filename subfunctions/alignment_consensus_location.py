@@ -23,6 +23,7 @@ def get_parser():
                              "Default=seq id. If the table has a header (-H/--header) the default is the text column name.")
     parser.add_argument("-i", "--no-insertions", action="store_true", 
                         help="Set flag if locations should be given relative to consensus without insertions.")
+    parser.add_argument("-g", "--gap", default="-.", help="Gap characters that makes the difference between the aligned and unaligned.")
     argue.quiet(parser)
 
     return parser
@@ -42,18 +43,21 @@ def get_annotation(record, annotation=None):
     return record.annotations[annotation]
 
 
-def aligned_location(location, records, origins):
+def aligned_location(location, records, origins, gap='-'):
     """
     Get the location in an alignment, given a location relative to unaligned record origin.
     :param location: location relative to unaligned record
     :param records: array of SeqRecord(s). Potential record(s) where the location could be in. 
     They should all be different regions of the same overall sequence.
     :param origins: array of ints. Origin(s) of the sequence(s)
+    :param gap: str. gap characters
     :return: location in aligned sequence, SeqRecord it aligned to
     """
     for i in np.argsort(origins):
         seq = np.char.array(list(records[i]))
-        un2aligned = np.arange(len(seq))[(seq != '-') & (seq != '.')]
+        is_gap = np.zeros(len(seq), dtype=bool)
+        for g in gap: is_gap = is_gap | seq == g
+        un2aligned = np.arange(len(seq))[~is_gap]
         if location - origins[i] in range(len(un2aligned)):
             return un2aligned[location - origins[i]], records[i]
     return np.nan, None
@@ -93,7 +97,7 @@ def main(args):
         idx = np.where(getattr(row, key_col) == rec_keys)[0]
         loc_recs = [records[i] for i in idx]
         loc_origins = [r.annotations[args.origin] for r in loc_recs]
-        align_locs[row.Index], loc_rec = aligned_location(loc, loc_recs, loc_origins)
+        align_locs[row.Index], loc_rec = aligned_location(loc, loc_recs, loc_origins, args.gap)
         # we also wish to update the key column so we can keep track of which range of a sequence the location was found in
         if loc_rec is not None:
             table.loc[row.Index, "description"] = loc_rec.description
