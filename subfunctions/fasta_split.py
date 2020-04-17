@@ -2,7 +2,7 @@
 import argparse
 from Bio import SeqIO
 from Bio.File import as_handle
-from degnutil import argument_parsing as argue, read_write as rw, bio_util as bio, pandas_util as panda
+from degnutil import argument_parsing as argue, bio_util as bio, pandas_util as panda
 from degnutil.input_output import log
 import numpy as np
 
@@ -107,7 +107,7 @@ def main(args):
     args = parse_args(args)
 
     keys, integers, annotation = panda.read_id_integers(args.table, args.delimiter, args.header)
-    # manually setting args.key takes priority over what is found in the file
+    # manually setting args.annotation takes priority over what is found in the file
     if args.annotation is None: args.annotation = annotation
     for v in integers: assert len(v) <= 2, "More than two numbers found in table row(s)."
     for v in integers: assert len(v) > 0, "No numbers found in table row(s)."
@@ -128,7 +128,7 @@ def main(args):
     with as_handle(args.outfile, 'w') as outfile:
         if is_ranges:
             for record in records:
-                try: splitting = splittings[get_annotation(record, args.key)]
+                try: splitting = splittings[get_annotation(record, args.annotation)]
                 except KeyError: bio.write(str(record.seq), record.description, outfile)
                 else:
                     for seq in bio.yield_deparsed_seqs(split_sequence_domains(record, splitting, args.origin)):
@@ -137,7 +137,7 @@ def main(args):
                     n_splits -= 1  # one less split than number of seqs written
         else:
             for record in records:
-                try: splitting = splittings[get_annotation(record, args.key)]
+                try: splitting = splittings[get_annotation(record, args.annotation)]
                 except KeyError: bio.write(str(record.seq), record.description, outfile)
                 else:
                     for seq in bio.yield_deparsed_seqs(split_sequence(record, splitting, args.origin)):
