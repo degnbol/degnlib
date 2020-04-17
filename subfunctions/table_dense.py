@@ -14,7 +14,7 @@ def get_parser():
     return parser
 
 def parse_args(args):
-    return argue.parse_inoutfile(args)
+    return argue.parse_inoutfile(argue.parse_delimiter(args))
 
 def main(args):
     args = parse_args(args)
