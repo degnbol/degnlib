@@ -64,7 +64,9 @@ def read_id_integers(handleish, sep=None, header='infer'):
             text_column = column
     
     assert text_column is not None, "No text column found"
-    return df[text_column], list(zip(*number_columns)), None if header is None else text_column
+    # if header is either None or False it should return None
+    return df[text_column], list(zip(*number_columns)), None if not header else text_column
+
 
 
 def sum(array):
@@ -295,4 +297,3 @@ def iloc(arr):
     """
     try: return arr.iloc
     except AttributeError: return arr
-
