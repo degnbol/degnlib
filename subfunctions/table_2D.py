@@ -5,7 +5,9 @@ from degnutil import argument_parsing as argue
 from Bio import File
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="Take a table that has multiple fields in each cell and make it into a proper table with a single field per cell.")
+    parser = argparse.ArgumentParser(
+        description='Take a table that has multiple fields in each cell and make it into a "2D" table with a single field per cell. '
+                    'If a given row has n fields in one of the cells, then other cells in that row should have 1 or n fields.')
     argue.inoutfile(parser)
     argue.delimiter(parser)
     parser.add_argument("-D", "--sep2", dest="delimiter2", default=",",
@@ -13,7 +15,7 @@ def get_parser():
     return parser
 
 def parse_args(args):
-    return argue.parse_inoutfile(args)
+    return argue.parse_inoutfile(argue.parse_delimiter(args))
 
 def main(args):
     args = parse_args(args)
@@ -27,7 +29,7 @@ def main(args):
             n_fields = max(len(cell) for cell in cells)
             for i_cell in range(len(cells)):
                 if len(cells[i_cell]) == 1: cells[i_cell] *= n_fields
-                else: assert len(cells[i_cell]) == n_fields, "number of fields in cell for a row are not equal"
+                else: assert len(cells[i_cell]) == n_fields, "different numbers of fields found in cells in a row"
             for i_field in range(n_fields):
                 outfile.write(outdelim.join([cell[i_field] for cell in cells]) + "\n")
 
