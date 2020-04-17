@@ -120,6 +120,12 @@ def delimiter(parser):
     parser.add_argument("-d", "--sep", default=None, dest="delimiter",
                         help="Delimiter character to separate values in file. Default=whitespace.")
 
+
+def parse_delimiter(args):
+    if args.delimiter == r'\t': args.delimiter = "\t"
+    return args
+
+
 def delimiter_tab(parser):
     parser.add_argument("-d", "--sep", default='\t', dest="delimiter",
                         help="Delimiter character to separate values in file. Default=tab.")
