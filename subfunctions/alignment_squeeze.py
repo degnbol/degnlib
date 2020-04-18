@@ -14,6 +14,9 @@ input:
 output:
 >
 .......-abC.DE--FGHIjk.l--.......
+output with -u/--upper:
+>
+.......-ABC.DE--FGHIJK.L--.......
 """
 
 
@@ -26,6 +29,9 @@ def get_parser():
                          "Sequences has '.' for outside consensus, '-' for gap inside consensus, uppercase letter for consensus match, "
                          "and lowercase for either insertion or the terminal unmatched letters that will be moved with this script.")
     argue.quiet(parser)
+    parser.add_argument("-u", "--upper", action="store_true", 
+                        help="Set flag to convert tail letters that end up inside the consensus to uppercase. "
+                             "This makes can make it more clear where consensus starts and ends after the move.")
 
     return parser
 
@@ -34,13 +40,14 @@ def parse_args(args):
     return argue.parse_inoutfile(args)
 
 
-def squeeze(seq):
+def squeeze(seq, to_upper=False):
     """
     Move lowercase letters in the start close to the first uppercase letters 
     and the lowercase letters at the end close to the last uppercase letters.
     They can move onto '-' but not '.'. They will leave '.' behind when moved.
     Resulting sequence should have the same length.
     :param seq: SeqRecord, Seq, str
+    :param to_upper: bool. Should letters be converted to uppercase if they are moved onto locations where '-' were before?
     :return: str
     """
     seq = np.char.asarray(list(seq))
@@ -66,9 +73,12 @@ def squeeze(seq):
     # This is only correct AFTER inserting the '.' at low_start_idx and low_end_idx
     cons_start, cons_end = np.where(seq != '.')[0][[0, -1]]
     
+    dash_start = (seq == '-') & before_up
+    dash_end = (seq == '-') & after_up
     # describe the locations where the lowercase fragments can be moved to
-    low_start_idx = (seq == '-') & before_up
-    low_end_idx = (seq == '-') & after_up
+    low_start_idx = np.copy(dash_start)
+    low_end_idx = np.copy(dash_end)
+    # add all the '.' before and after consensus
     low_start_idx[:cons_start] = True
     low_end_idx[cons_end+1:] = True
     low_start_idx = np.where(low_start_idx)[0]
@@ -76,6 +86,10 @@ def squeeze(seq):
     
     seq[low_start_idx[len(low_start_idx)-len(low_start):]] = low_start
     seq[low_end_idx[:len(low_end)]] = low_end
+    
+    if to_upper:
+        seq[dash_start] = seq[dash_start].upper()
+        seq[dash_end] = seq[dash_end].upper()
     
     return ''.join(seq)
 
@@ -85,7 +99,7 @@ def main(args):
     
     with as_handle(args.outfile, 'w') as outfile:
         for record in SeqIO.parse(args.infile, "fasta"):
-            bio.write(squeeze(record), record.description, outfile)
+            bio.write(squeeze(record, args.upper), record.description, outfile)
 
 
 if __name__ == '__main__':
