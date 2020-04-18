@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # coding=utf-8
-import sys, os
+import sys, os, stat
 import time
 import re
 import subprocess
 import shutil
 import logging
 from degnutil import string_util as st
+
 
 """
 This script is for IO related functions that are not specifically reading or writing files. 
@@ -193,8 +194,15 @@ def save_if_stream(stream_or_path):
     return stream_or_path
 
 
-def is_stdin_active():
-    return not sys.stdin.isatty()
+def is_reading_from_pipe():
+    """
+    Find out if we are piping into this script, i.e. should we be looking at stdin?
+    This method is more robust that sys.stdin.isatty() and similar isatty calls, since they fail for e.g.
+    cat <(myscript.py file) | ...
+    :return: bool
+    """
+    # 0 is stream 0, i.e. stdin
+    return stat.S_ISFIFO(os.stat(0).st_mode)
 
 
 def open_(filename, mode='r'):

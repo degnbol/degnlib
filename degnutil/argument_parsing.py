@@ -189,16 +189,14 @@ def parse_inoutfile(args):
         raise argparse.ArgumentTypeError("Expected 2 or less in and out files.")
     if len(args.inoutfile) == 1:
         # is the one provided in/out an in or an out?
-        if io.is_stdin_active():
+        if io.is_reading_from_pipe():
             args.inoutfile = [sys.stdin, args.inoutfile[0]]
         else:
             args.inoutfile = [args.inoutfile[0], sys.stdout]
         
     # replace "-"
-    if args.inoutfile[0] == "-":
-        args.inoutfile[0] = sys.stdin
-    if args.inoutfile[1] == "-":
-        args.inoutfile[1] = sys.stdout
+    if args.inoutfile[0] == "-": args.inoutfile[0] = sys.stdin
+    if args.inoutfile[1] == "-": args.inoutfile[1] = sys.stdout
     
     args.infile, args.outfile = args.inoutfile
     
