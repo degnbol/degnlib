@@ -5,7 +5,7 @@ import re
 from Bio import SeqIO
 from Bio.File import as_handle
 from degnutil import argument_parsing as argue, bio_util as bio
-from degnutil.bio_util import get_id
+from degnutil.bio_util import get_annotation
 from degnutil.string_util import subslice
 from degnutil.input_output import log
 from degnutil.read_write import read_ranges, read_ranges_force
@@ -93,7 +93,7 @@ def main(args):
         if args.per_range:
             # select records based on ids for each range selection
             _n = len(records)
-            records = dict(zip([get_id(record, args.id) for record in records], records))
+            records = dict(zip([get_annotation(record, args.id) for record in records], records))
             if len(records) < _n:
                 if args.force: log.error("Record IDs are not unique, number of potential records to match reduced.")
                 else: raise ValueError("Records has to have unique identifiers to use -p/--per-range.")
@@ -112,7 +112,7 @@ def main(args):
             # convert ranges to lookup without duplicates, assume there are non
             ranges = dict(ranges)
             # select ranges based on ids for each record
-            record_ids = [get_id(record, args.id) for record in records]
+            record_ids = [get_annotation(record, args.id) for record in records]
             try: ranges = [(i, ranges[i]) for i in record_ids]
             except KeyError:
                 if not args.force: raise
@@ -127,7 +127,7 @@ def main(args):
         assert len(records) == len(ranges)
         for record, (range_id, _range) in zip(records, ranges):
             if record is None or _range is None: continue
-            assert get_id(record, args.id) == range_id
+            assert get_annotation(record, args.id) == range_id
             try: origin = int(args.origin)
             except ValueError: origin = record.annotations[args.origin]
             record.annotations["slice"] = subslice(record.seq, *_range, origin, args.pad)
