@@ -199,6 +199,8 @@ def is_reading_from_pipe():
     Find out if we are piping into this script, i.e. should we be looking at stdin?
     This method is more robust that sys.stdin.isatty() and similar isatty calls, since they fail for e.g.
     cat <(myscript.py file) | ...
+    A small consideration is FIFO is a named pipe, so it might mean that we would not detect an anonymous pipe.
+    I don't think it is a problem on a modern system.
     :return: bool
     """
     # 0 is stream 0, i.e. stdin
