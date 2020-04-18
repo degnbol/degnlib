@@ -75,15 +75,21 @@ def slice_seq(record, start=None, stop=None):
     return record
 
 
-def get_id(record, ID):
+def get_annotation(record, ID=None, default=None):
     """
     Get record.id, record.description, or a record annotation.
     :param record: 
     :param ID: 
+    :param default:
     :return: 
     """
+    try: return record.annotations[ID]
+    except KeyError: pass
     try: return getattr(record, ID)
-    except AttributeError: return record.annotations[ID]
+    except TypeError: return record.id  # ID is None
+    except AttributeError:
+        if default is None: raise KeyError("Annotation not found")
+    return default
 
 
 def ungap(seq, gap='-'):
@@ -223,8 +229,9 @@ def yield_deparsed_seqs(seqs, fieldsep=" ", kvsep="="):
     """
     if isinstance(seqs, SeqRecord): seqs = [seqs]
     for seq in seqs:
+        seq.description = seq.id
         annotation_string = fieldsep.join("{}{}{}".format(k,kvsep,v) for k,v in seq.annotations.items())
-        seq.description = seq.id + fieldsep + annotation_string
+        if annotation_string != "": seq.description += fieldsep + annotation_string
         yield seq
         
         
