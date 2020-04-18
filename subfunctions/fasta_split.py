@@ -31,7 +31,7 @@ def get_parser():
     
 
 def parse_args(args):
-    return argue.parse_inoutfile(args)
+    return argue.parse_inoutfile(argue.parse_delimiter(args))
 
 
 def split_sequence(record, splits, origin:str="origin"):
@@ -93,22 +93,10 @@ def _split_records(records, location:int, _origin, origin:str="origin"):
     return records, _origin
 
 
-def get_annotation(record, annotation=None):
-    """
-    :param record: 
-    :param annotation: name of the annotation key in seq descriptions
-    :return: identifier that is found in the text column of the table.
-    """
-    if annotation is None: return record.id
-    return record.annotations[annotation]
-
-
 def main(args):
     args = parse_args(args)
 
-    keys, integers, annotation = panda.read_id_integers(args.table, args.delimiter, args.header)
-    # manually setting args.annotation takes priority over what is found in the file
-    if args.annotation is None: args.annotation = annotation
+    keys, integers, table_annotation = panda.read_id_integers(args.table, args.delimiter, args.header)
     for v in integers: assert len(v) <= 2, "More than two numbers found in table row(s)."
     for v in integers: assert len(v) > 0, "No numbers found in table row(s)."
     # make mapping from ID to a list of ranges or split positions.
@@ -117,18 +105,34 @@ def main(args):
     splittings = {k: [] for k in keys}
     is_ranges = all(len(i) == 2 for i in integers)
     if is_ranges:
-        log.info("Splitting halfway between ranges")
+        log.info("Splitting halfway between ranges.")
         for k, v in zip(keys, integers): splittings[k].append(v)
     else:
         for k, v in zip(keys, integers): splittings[k].extend(v)
+    # remove empty
+    splittings = {k:v for k,v in splittings.items() if len(v) > 0}
+    assert len(splittings) > 0, "No split locations or ranges found in table."
+        
+    records = list(bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep))
     
+    # setting args.annotation directly takes priority over what is found in the table
+    if args.annotation is not None:
+        annotations = [bio.get_annotation(r, args.annotation) for r in records]
+    else:
+        # see if we are supposed to use the annotation name in the table or it is just some unimportant naming
+        annotations = [bio.get_annotation(r, table_annotation, default="") for r in records]
+        if all(np.char.asarray(annotations) == ""):
+            # the annotation name from the table was no use, fallback to use id
+            annotations = [bio.get_annotation(r) for r in records]
+            log.info("Using record ID to map to table.")
+        else:
+            log.info("Using record annotation {} to map to table.".format(table_annotation))
+
     n_splits = 0
-    
-    records = bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep)
     with as_handle(args.outfile, 'w') as outfile:
         if is_ranges:
-            for record in records:
-                try: splitting = splittings[get_annotation(record, args.annotation)]
+            for record, annotation in zip(records, annotations):
+                try: splitting = splittings[annotation]
                 except KeyError: bio.write(str(record.seq), record.description, outfile)
                 else:
                     for seq in bio.yield_deparsed_seqs(split_sequence_domains(record, splitting, args.origin)):
@@ -136,8 +140,8 @@ def main(args):
                         n_splits += 1
                     n_splits -= 1  # one less split than number of seqs written
         else:
-            for record in records:
-                try: splitting = splittings[get_annotation(record, args.annotation)]
+            for record, annotation in zip(records, annotations):
+                try: splitting = splittings[annotation]
                 except KeyError: bio.write(str(record.seq), record.description, outfile)
                 else:
                     for seq in bio.yield_deparsed_seqs(split_sequence(record, splitting, args.origin)):
