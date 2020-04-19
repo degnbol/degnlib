@@ -3,6 +3,7 @@ import argparse
 from degnutil import argument_parsing as argue
 from Bio import File, SeqIO
 
+
 def get_parser():
     parser = argparse.ArgumentParser(description="Convert fasta to table.")
     argue.inoutfile(parser)
@@ -18,7 +19,7 @@ def parse_args(args):
     if args.header:
         if args.id is None: args.id = "id"
         if args.seq is None: args.seq = "seq"
-    return argue.parse_inoutfile(args)
+    return argue.parse_inoutfile(argue.parse_delimiter(args))
 
 
 def main(args):
