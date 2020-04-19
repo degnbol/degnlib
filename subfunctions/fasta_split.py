@@ -96,7 +96,9 @@ def _split_records(records, location:int, _origin, origin:str="origin"):
     left, right = bio.slice_seq(records[-1], stop=dist), bio.slice_seq(records[-1], start=dist)
     # move origin to start of the rightmost sequence
     _origin += dist
-    right.annotations[origin] += dist
+    # update origin annotation if present
+    try: right.annotations[origin] += dist
+    except KeyError: pass
     records = records[:-1] + [left, right]
     return records, _origin
 
@@ -120,7 +122,7 @@ def main(args):
     # remove empty and convert to numpy
     splittings = {k:np.asarray(vs) for k,vs in splittings.items() if len(vs) > 0}
     assert len(splittings) > 0, "No split locations or ranges found in table."
-        
+    
     records = list(bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep))
     
     # setting args.annotation directly takes priority over what is found in the table
@@ -145,14 +147,14 @@ def main(args):
         :param record: SeqRecord
         :return: array
         """
-        if not args.one_indexed:
+        if not args.minus:
+            if args.one_indexed: return splitting - 1
             # make each location relative to origin annotation value
-            return splitting - record.annotations.get(args.origin, 1)
+            else: return splitting - record.annotations.get(args.origin, 1)
         else:
-            if args.minus and splitting < 0:
-                splitting += len(record)
-            else:
-                splitting -= 1
+            splitting[splitting < 0] += len(record)
+            log.info("{}:\t{}".format(record.description, splitting))
+            return splitting
     
     n_splits = 0
     with as_handle(args.outfile, 'w') as outfile:
