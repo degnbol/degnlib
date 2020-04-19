@@ -20,7 +20,9 @@ def get_parser():
                         help='Field name in seq description for index of first letter in sequence. Default="origin".')
     parser.add_argument("-a", "--annotation",
                         help="Seq annotation that is matched against the text column in the infile. "
-                             "Default=seq id. If the table has a header (-H/--header) the default is the text column name.")
+                             "Default=seq id. "
+                             "If infile has a header (-H/--header) the default is the text column name, "
+                             "but only if sequences are found to have annotations with that name.")
     parser.add_argument("-i", "--no-insertions", action="store_true", 
                         help="Set flag if locations should be given relative to consensus without insertions.")
     parser.add_argument("-g", "--gap", default="-.", help="Gap characters that makes the difference between the aligned and unaligned.")
@@ -31,16 +33,6 @@ def get_parser():
 
 def parse_args(args):
     return argue.parse_inoutfile(argue.parse_delimiter(args))
-
-
-def get_annotation(record, annotation=None):
-    """
-    :param record: 
-    :param annotation: name of the annotation key in seq descriptions
-    :return: identifier that is found in the text column of the table.
-    """
-    if annotation is None: return record.id
-    return record.annotations[annotation]
 
 
 def aligned_location(location, records, origins, gap='-'):
@@ -75,11 +67,6 @@ def main(args):
     assert key_col is not None, "No text column found."
     assert location_col is not None, "No number column found."
     
-    # manually setting args.key takes priority over what is found in the file.
-    # id will be reserved to mean the sequence id.
-    if args.annotation is None and not is_integer_dtype(key_col) and key_col != 'id': 
-        args.annotation = key_col
-
     ## read sequences
     records = list(bio.yield_parsed_records(SeqIO.parse(args.sequences, "fasta")))
     consensus = np.char.asarray(list(records[0]))
@@ -88,7 +75,14 @@ def main(args):
     # filter out seq if origin annotation is missing
     records = [r for r in records[1:] if args.origin in r.annotations]
     assert len(records) > 0, "No sequences found with origin annotation."
-    rec_keys = np.char.asarray([get_annotation(r, args.annotation) for r in records])
+    
+    # manually setting args.key takes priority over what is found in the file.
+    if args.annotation is not None:
+        rec_keys = np.char.asarray([bio.get_annotation(r, args.annotation) for r in records])
+    else:
+        try: rec_keys = np.char.asarray([bio.get_annotation(r, key_col) for r in records])
+        # fall back to record id
+        except KeyError: rec_keys = np.char.asarray([r.id for r in records])
 
     align_locs = np.repeat(np.nan, len(table))
     table["description"] = ""
