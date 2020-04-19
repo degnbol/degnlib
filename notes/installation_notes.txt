@@ -1,0 +1,12 @@
+# Conda installed according to https://medium.com/dunder-data/anaconda-is-bloated-set-up-a-lean-robust-data-science-environment-with-miniconda-and-conda-forge-b48e1ac11646
+# which means the following has been run
+conda config --set auto_activate_base false
+conda create -n py38 python=3.8.2
+conda activate py38
+# WARNING turns out conda-forge was the reason for my bug, the code versions on their stream creates the default.profraw file in every folder where i run python but not if i use default stream.
+# DONT use these next two lines
+#conda config --env --add channels conda-forge
+#conda config --env --set channel_priority strict
+# and conda activate py38 was also added to ~/.zshrc so it is activated by default.
+# good idea to keep the env separate from base so we easily can kill it if/when it becomes problematic.
+# then we are ready to install packages
