@@ -11,7 +11,8 @@ from scipy.sparse import coo_matrix
 def get_parser():
     parser = argparse.ArgumentParser(
         description="Align sequences to motifs. "
-                    "Ungapped alignment. Each sequence is simply moved along each position of the motif for best match. ")
+                    "Ungapped alignment, i.e. the sequences will not be broken into pieces. "
+                    "Each sequence is simply moved along each position of the motif for best match. ")
     argue.inoutfile(parser)
     argue.delimiter(parser)
     parser.add_argument("-m", "--motif", required=True, 
@@ -29,17 +30,18 @@ def get_parser():
                              "Can also be provided for each PFM as column names (first priority)."
                              "Default is sorted standard DNA, RNA, or protein alphabets, depending on PFM size.")
     parser.add_argument("-t", "--thres", dest="threshold", type=float, 
-                        help="PWMS (log likelihood ratio) threshold. Default is not threshold.")
+                        help="PWMS (log likelihood ratio) threshold. Default is no threshold.")
     return parser
 
+
 def parse_args(args):
-    argue.parse_inoutfile(args)
+    args = argue.parse_inoutfile(argue.parse_delimiter(args))
     
     if args.bg_freq is not None:
         if len(args.bg_freq) == 1:
             args.bg_freq = rw.read_vector(args.bg_freq[0], args.delimiter)
         else:
-            args.bg_freq = [float(v) for v in args.bg_freq]
+            args.bg_freq = map(float, args.bg_freq)
     
     return args
 
@@ -116,6 +118,7 @@ def align(record, PWM, alphabet=None):
     record.seq = Seq("".join(record.seq))
     
     return record, best_PWMS
+
 
 def main(args):
     args = parse_args(args)
