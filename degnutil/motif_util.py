@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 import numpy as np
 import pandas as pd
-from Bio import File
+from Bio.File import as_handle
 from degnutil.string_util import parse_floatint
+from degnutil.input_output import log
 
 """
 This script is for motif related functions. 
@@ -27,7 +28,7 @@ def read_motifs(handleish, delimiter=None, skip='#'):
     arrays = []
     text_lines, number_lines = [], []
     
-    with File.as_handle(handleish) as infile:
+    with as_handle(handleish) as infile:
         for line in infile:
             if line.startswith(skip): continue
             line = line.strip()
@@ -127,6 +128,22 @@ def _read_motif(text_lines, number_lines, delimiter=None):
     return text_lines[-1], array
 
 
+def estimate_n_samples(empPPM):
+    """
+    Empirical PPM = PFM / n_samples => PFM = PPM * n_samples.
+    This function is used when n_samples is unknown. It is estimated from the smallest non-zero value. 
+    :param empPPM: empirical Position Probability Matrix
+    :return: float. estimated number of samples
+    """
+    # in order to handle both numpy and pandas array
+    empPPM = np.asarray(empPPM)
+    if empPPM.dtype != float:
+        log.error("empirical PPM values should contain fractions, int indicates counts")
+    # n_samples >= n_samples_est
+    n_samples_est = 1 / min(empPPM[empPPM > 0])
+    return n_samples_est
+
+
 def empPPM2PFM(empPPM):
     """
     Empirical PPM = PFM / n_samples => PFM = PPM * n_samples.
@@ -134,12 +151,7 @@ def empPPM2PFM(empPPM):
     :param empPPM: empirical Position Probability Matrix
     :return: PFM (Position Frequency Matrix)
     """
-    # in order to handle both numpy and pandas array
-    _empPPM = np.asarray(empPPM)
-    assert _empPPM.dtype == float
-    # n_samples >= n_samples_est
-    n_samples_est = 1/min(_empPPM[_empPPM > 0])
-    return empPPM * n_samples_est
+    return empPPM * estimate_n_samples(empPPM)
 
 
 def PFM2PPM(PFM, bg_freq=None, alpha=0.0001):
@@ -205,7 +217,7 @@ def read_meme(handleish):
     alphabet, bg_freq, empPPM, n_samples = None, None, {}, {}
     name = None
     
-    with File.as_handle(handleish) as infile:
+    with as_handle(handleish) as infile:
         if not next(infile).startswith("MEME version"):
             raise ValueError("File not in MEME format")
         
@@ -265,3 +277,62 @@ def read_meme(handleish):
             empPPM[k] = pd.DataFrame(v, columns=alphabet)
     
     return {"alphabet": alphabet, "bg_freq": bg_freq, "empPPM": empPPM, "n_samples": n_samples}
+
+
+def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_samples=None):
+    """
+    Write minimal MEME version 4 format.
+    :param handleish: 
+    :param motifs: dict of arrays (empirical probability matrices)
+    :param alphabet: str or list of characters. Can be found from bg_freq letters
+    If list, then alphabet should be provided.
+    :param strands: str or list of strands, e.g. ["+"], "+-", ...
+    :param bg_freq: list or dict of background frequencies for each letter in the alphabet. 
+    :param n_samples: list, dict or int. number of observations used in creation of each motif.
+    :return: 
+    """
+    if alphabet is None:
+        if bg_freq is not None: alphabet = bg_freq.keys()
+        else:
+            # try to alphabet from motifs
+            for array in motifs.values():
+                if isinstance(array, pd.DataFrame):
+                    alphabet = array.columns
+                    break
+    
+    if alphabet is not None:
+        # final format
+        alphabet = ''.join(alphabet)
+        # motifs should have the same alphabet
+        for array in motifs.values():
+            if isinstance(array, pd.DataFrame):
+                assert alphabet == ''.join(array.columns), "Motifs have different alphabets"
+    
+    if isinstance(bg_freq, list):
+        assert alphabet is not None, "Alphabet should be provided in order to write the background frequencies"
+        bg_freq = {k:v for k,v in zip(alphabet, bg_freq)}
+    
+    # convert n_samples to dict one way or the other
+    if n_samples is None: n_samples = {}
+    elif isinstance(n_samples, list): n_samples = {name: n for name, n in zip(motifs, n_samples)}
+    elif isinstance(n_samples, int): n_samples = {name: n_samples for name in motifs}
+    else: assert isinstance(n_samples, dict), "unrecognized n_samples type"
+    
+    with as_handle(handleish, 'w') as fh:
+        fh.write("MEME version 4\n\n")
+        if alphabet is not None: fh.write("ALPHABET= {}\n\n".format(alphabet))
+        if strands is not None: fh.write("strands: {}\n\n".format(" ".join(strands)))
+        if bg_freq is not None:
+            fh.write("Background letter frequencies\n")
+            fh.write(" ".join(" ".join(map(str,kv)) for kv in bg_freq.items()) + "\n\n")
+        
+        for name, array in motifs.items():
+            w, alength = array.shape
+            fh.write("MOTIF {}\n".format(name))
+            fh.write("letter-probability matrix: alength= {} w= {}".format(alength, w))
+            try: nsites = int(n_samples[name])
+            except KeyError: fh.write("\n")
+            else: fh.write(" nsites= {}\n".format(nsites))
+            for row in np.asarray(array): fh.write(" " + " ".join(map(str,row)) + "\n")
+            fh.write("\n")
+
