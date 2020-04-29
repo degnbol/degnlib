@@ -212,9 +212,9 @@ def read_meme(handleish):
     Reading MEME old format is implemented in Bio.motifs.meme but Bio.motifs.minimal is still under development, 
     so we write a basic replacement here.
     :param handleish: file handle or filename
-    :return: {"alphabet":[letter,...], "bg_freq":{letter:bg_freq,...}, "empPPM":{name:empPPM,...}, "n_samples":{name:n_samples,...}} 
+    :return: {"alphabet":[letter,...], "strands":[character,...], "bg_freq":{letter:bg_freq,...}, "empPPM":{name:empPPM,...}, "n_samples":{name:n_samples,...}} 
     """
-    alphabet, bg_freq, empPPM, n_samples = None, None, {}, {}
+    alphabet, strands, bg_freq, empPPM, n_samples = None, None, None, {}, {}
     name = None
     
     with as_handle(handleish) as infile:
@@ -224,6 +224,7 @@ def read_meme(handleish):
         for line in infile:
             line = line.strip()
             if not line: continue
+            
             if line.startswith("ALPHABET="):
                 alphabet = line[len("ALPHABET="):].lstrip()
                 # minimal meme format allows for multi-line alphabets. Let's not worry about that if we don't have to.
@@ -231,7 +232,8 @@ def read_meme(handleish):
                     raise NotImplementedError("Multi-line alphabet descriptions not supported yet.")
                 alphabet = list(alphabet)
             
-            # strand line is currently ignored
+            elif line.startswith("strands:"):
+                strands = line.split()[1:]
             
             elif line.startswith("Background letter frequencies"):
                 bg_freq = {}
@@ -247,7 +249,7 @@ def read_meme(handleish):
                     bg_freq = {**bg_freq, **dict(zip(bg_freq_line[::2], bg_freq_line[1::2]))}
             
             elif line.startswith("MOTIF"):
-                name = bg_freq_line.split()[1]  # ignore alternative names
+                name = line.split()[1]  # ignore alternative names
             
             elif line.startswith("letter-probability matrix:"):
                 mat_info = line[len("letter-probability matrix:"):].lstrip().split()
@@ -276,7 +278,7 @@ def read_meme(handleish):
         for k,v in empPPM.items():
             empPPM[k] = pd.DataFrame(v, columns=alphabet)
     
-    return {"alphabet": alphabet, "bg_freq": bg_freq, "empPPM": empPPM, "n_samples": n_samples}
+    return {"alphabet": alphabet, "strands": strands, "bg_freq": bg_freq, "empPPM": empPPM, "n_samples": n_samples}
 
 
 def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_samples=None):

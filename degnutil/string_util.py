@@ -7,6 +7,14 @@ import re
 This script is for utilities related to strings and text.
 """
 
+def has_match(pattern, string):
+    """
+    :param pattern: regex
+    :param string: str line to process (should end in '\n')
+    :return: bool, was there a match
+    """
+    return len(re.findall(pattern, string)) > 0
+
 
 def parse_floatint(v):
     """
