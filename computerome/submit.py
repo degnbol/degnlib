@@ -45,7 +45,7 @@ def get_args(args=None):
     
     if not args.force: args.name = increment_name(args.workdir, args.name)
     io.log.info("job name set to {}".format(args.name))
-    if pa.exists(get_submission_paths(args.workdir, args.name)):
+    if pa.any_exists(get_submission_paths(args.workdir, args.name)):
         io.log.warning("submission files will be overwritten")
 
     # if all time args are zero

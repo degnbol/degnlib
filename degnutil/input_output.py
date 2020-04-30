@@ -203,7 +203,6 @@ def is_reading_from_pipe():
     I don't think it is a problem on a modern system.
     :return: bool
     """
-    # 0 is stream 0, i.e. stdin
     return stat.S_ISFIFO(os.stat(0).st_mode)
 
 

@@ -5,6 +5,7 @@ from Bio.File import as_handle
 from degnutil import argument_parsing as argue
 from degnutil.string_util import has_match
 from degnutil.input_output import log
+from degnutil.path_util import exists
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Match against motif entries, e.g. select a subset of the motifs in the file.")
@@ -25,9 +26,8 @@ def get_parser():
 def parse_args(args):
     if args.pattern is not None: 
         if len(args.pattern) == 1:
-            path = Path(args.pattern[0])
-            if path.is_file() or path.is_fifo():
-                args.pattern = path.read_text().split('\n')
+            if exists(args.pattern[0]):
+                args.pattern = Path(args.pattern[0]).read_text().split('\n')
         args.pattern = '|'.join([p for p in args.pattern if p != ''])  # make regex and filter empty match
 
     try: args.header = int(args.header)

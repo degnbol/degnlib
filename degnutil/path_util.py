@@ -9,7 +9,18 @@ This script is for path functions, it should act as an extension of the pathlib 
 """
 
 
-def exists(paths):
+def exists(path):
+    """
+    Long names can cause OSError, 
+    so if "path" might not even be remotely like a path this can be useful to ignore.
+    :param path: 
+    :return: 
+    """
+    try: return Path(path).exists()
+    except OSError: return False
+
+
+def any_exists(paths):
     """
     return whether any of the given paths exists
     :param paths: 
