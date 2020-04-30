@@ -281,11 +281,11 @@ def read_meme(handleish):
     return {"alphabet": alphabet, "strands": strands, "bg_freq": bg_freq, "empPPM": empPPM, "n_samples": n_samples}
 
 
-def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_samples=None):
+def write_meme(handleish, empPPM, alphabet=None, strands=None, bg_freq=None, n_samples=None):
     """
     Write minimal MEME version 4 format.
     :param handleish: 
-    :param motifs: dict of arrays (empirical probability matrices)
+    :param empPPM: dict of arrays (empirical probability matrices)
     :param alphabet: str or list of characters. Can be found from bg_freq letters
     If list, then alphabet should be provided.
     :param strands: str or list of strands, e.g. ["+"], "+-", ...
@@ -297,7 +297,7 @@ def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_s
         if bg_freq is not None: alphabet = bg_freq.keys()
         else:
             # try to alphabet from motifs
-            for array in motifs.values():
+            for array in empPPM.values():
                 if isinstance(array, pd.DataFrame):
                     alphabet = array.columns
                     break
@@ -306,7 +306,7 @@ def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_s
         # final format
         alphabet = ''.join(alphabet)
         # motifs should have the same alphabet
-        for array in motifs.values():
+        for array in empPPM.values():
             if isinstance(array, pd.DataFrame):
                 assert alphabet == ''.join(array.columns), "Motifs have different alphabets"
     
@@ -316,8 +316,8 @@ def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_s
     
     # convert n_samples to dict one way or the other
     if n_samples is None: n_samples = {}
-    elif isinstance(n_samples, list): n_samples = {name: n for name, n in zip(motifs, n_samples)}
-    elif isinstance(n_samples, int): n_samples = {name: n_samples for name in motifs}
+    elif isinstance(n_samples, list): n_samples = {name: n for name, n in zip(empPPM, n_samples)}
+    elif isinstance(n_samples, int): n_samples = {name: n_samples for name in empPPM}
     else: assert isinstance(n_samples, dict), "unrecognized n_samples type"
     
     with as_handle(handleish, 'w') as fh:
@@ -328,7 +328,7 @@ def write_meme(handleish, motifs, alphabet=None, strands=None, bg_freq=None, n_s
             fh.write("Background letter frequencies\n")
             fh.write(" ".join(" ".join(map(str,kv)) for kv in bg_freq.items()) + "\n\n")
         
-        for name, array in motifs.items():
+        for name, array in empPPM.items():
             w, alength = array.shape
             fh.write("MOTIF {}\n".format(name))
             fh.write("letter-probability matrix: alength= {} w= {}".format(alength, w))

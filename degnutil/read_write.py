@@ -169,14 +169,16 @@ def write_class(class_instance, path):
         pickle.dump(class_instance, fh)
 
 
-def read_vector(handleish, delimiter=None):
+def read_vector(handleish, delimiter=None, skip0=False):
     """
     Read file where it is known to contain a single vector of values, each possibly named.
     :param handleish: 
     :param delimiter: default=None meaning whitespace
+    :param skip0: skip first line?
     :return: list or dict
     """
     with as_handle(handleish) as infile:
+        if skip0: next(infile)
         array = np.asarray([line.strip().split(delimiter) for line in infile])
         if array.shape[0] == 1: return st.parse_values(array[0,:])
         if array.shape[1] == 1: return st.parse_values(array[:,0])

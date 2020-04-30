@@ -2,7 +2,7 @@
 import argparse
 from degnutil import argument_parsing as argue
 
-from subfunctions import motif_meme, motif_mean
+from subfunctions import motif_meme, motif_mean, motif_offset
 
 def get_parser():
     parser = argparse.ArgumentParser(
@@ -10,6 +10,7 @@ def get_parser():
     subparsers = argue.subparser_group(parser)
     subparsers.add_parser("meme", parents=[motif_meme.get_parser()], add_help=False).set_defaults(function=motif_meme.main)
     subparsers.add_parser("mean", parents=[motif_mean.get_parser()], add_help=False).set_defaults(function=motif_mean.main)
+    subparsers.add_parser("offset", parents=[motif_offset.get_parser()], add_help=False).set_defaults(function=motif_offset.main)
     
     return parser
 
