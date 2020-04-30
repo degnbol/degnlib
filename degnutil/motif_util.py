@@ -263,12 +263,12 @@ def read_meme(handleish):
                 for mat_line in infile:
                     mat_line = mat_line.strip()
                     if not mat_line: break
-                    if mat_line.startwsith("MOTIF"):
+                    if mat_line.startswith("MOTIF"):
                         name = mat_line.split()[1]  # ignore alternative names
                         break
                     empPPM[name].append(mat_line.split())
                     if "alength" in mat_info:
-                        assert len(mat_line) == len(mat_info["alength"])
+                        assert len(mat_line.split()) == mat_info["alength"]
     
     # parse text in mats
     for k,v in empPPM.items():
