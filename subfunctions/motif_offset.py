@@ -57,12 +57,12 @@ def main(args):
     offsets = dict(offsets)
     memes = mot.read_meme(args.infile)
     
-    for name, motif in memes["empPPM"].items():
-        memes["empPPM"][name] = shift(motif, offsets[name])
+    for name, motif in memes["matrices"].items():
+        memes["matrices"][name] = shift(motif, offsets[name])
 
-    length = max(v.shape[0] for v in memes["empPPM"].values())
-    for name, motif in memes["empPPM"].items():
-        memes["empPPM"][name] = pad(motif, length)
+    length = max(v.shape[0] for v in memes["matrices"].values())
+    for name, motif in memes["matrices"].items():
+        memes["matrices"][name] = pad(motif, length)
 
     mot.write_meme(args.outfile, **memes)
 

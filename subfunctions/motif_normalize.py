@@ -28,8 +28,8 @@ def main(args):
     
     memes = mot.read_meme(args.infile)
     
-    for name, motif in memes["empPPM"].items():
-        memes["empPPM"][name] = normalize(motif)
+    for name, motif in memes["matrices"].items():
+        memes["matrices"][name] = normalize(motif)
     
     mot.write_meme(args.outfile, **memes)
 

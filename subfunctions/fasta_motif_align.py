@@ -125,7 +125,7 @@ def main(args):
     try: meme = mot.read_meme(args.motif)
     except ValueError: motif = mot.read_motifs(args.motif, args.delimiter)
     else:
-        motif = meme["empPPM"]
+        motif = meme["matrices"]
         # potentially convert to PFM, this will mean it will not have sample size estimated in get_PWM later
         if meme["n_samples"]: motif *= meme["n_samples"]
         if args.alphabet is None: args.alphabet = meme["alphabet"]

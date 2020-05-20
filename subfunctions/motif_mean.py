@@ -24,17 +24,17 @@ def main(args):
     
     # get #samples
     if len(memes["n_samples"]) == 0:
-        memes["n_samples"] = {k:mot.estimate_n_samples(v) for k,v in memes["empPPM"].items()}
+        memes["n_samples"] = {k:mot.estimate_n_samples(v) for k,v in memes["matrices"].items()}
     n_samples = sum(memes["n_samples"].values())
     
     # take average
     if args.weighted:
-        empPPM = sum(v * memes["n_samples"][k] for k,v in memes["empPPM"].items()) / n_samples
+        empPPM = sum(v * memes["n_samples"][k] for k,v in memes["matrices"].items()) / n_samples
     else:
-        empPPM = np.mean(memes["empPPM"].values())
+        empPPM = sum(memes["matrices"].values()) / len(memes["matrices"])
     
     # write
-    memes["empPPM"] = {args.name: empPPM}
+    memes["matrices"] = {args.name: empPPM}
     mot.write_meme(args.outfile, **memes)
 
 
