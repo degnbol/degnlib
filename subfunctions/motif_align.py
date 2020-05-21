@@ -3,6 +3,7 @@ import argparse
 import math
 import numpy as np
 from degnutil import argument_parsing as argue, motif_util as mot, read_write as rw
+from degnutil.input_output import log
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom.")
@@ -17,7 +18,7 @@ def parse_args(args):
     return argue.parse_inoutfile(args)
 
 
-def all_vs_all(Q, T):
+def QT2XY(Q, T):
     """
     Get two 3D arrays for comparison between each column in query and target.
     :param Q: list of matrices or matrix, dim 0 is position, dim 1 is letter
@@ -63,7 +64,7 @@ def integer_score(Γ, bins):
     from scale_score_matrix in pssm.c
     :param Γ: scalar or array of floats
     :param bins: max number
-    :return: array of ints, offset, scale
+    :return: array of ints, score offset, score scale
     """
     low = np.min(Γ)
     high = np.max(Γ)
@@ -71,6 +72,62 @@ def integer_score(Γ, bins):
     offset = low = math.floor(low)
     scale = math.floor(bins / (high-low))
     return np.round((Γ - offset) * scale).astype(int), offset, scale
+
+
+def optimal_pairwise(Γ_QT, score_offset, score_scale):
+    """
+    
+    :param Γ_QT: region of Γ containing columns for a single query and rows for a single target.
+    :param score_offset:
+    :param score_scale:
+    :return: optimal score, overlap, offset
+    """
+    scores, overlaps, offsets = zip(*(get_overlap_score(Γ_QT, config, score_offset, score_scale) 
+                                      for config in range(1, sum(Γ_QT.shape))))
+    scores = np.asarray(scores)
+    overlaps = np.asarray(overlaps)
+    best  = scores.max() == scores
+    best &= (overlaps[best].max() == overlaps)
+    best = np.where(best)[0][0]
+    return scores[best], overlaps[best], offsets[best]
+
+
+def get_overlap_score(Γ_QT, config, scores_offset, scores_scale):
+    """
+    Get the integer score for a specific overlap configuration
+    from compute_overlap_score in tomtom.c
+    :param Γ_QT: 
+    :param config: 
+    :param scores_offset: 
+    :param scores_scale: 
+    :return: integer score, overlap length, offset of query first position relative to target first position 
+    """
+    wQ, wT = Γ_QT.shape
+    if config <= wQ: Q_start, T_start = wQ - config, 0
+    else: Q_start, T_start = 0, config - wQ
+    scores = [Γ_QT[i, j] for i, j in zip(range(Q_start, wQ), range(T_start, wT))]
+    score, overlap = sum(scores), len(scores)
+    assert overlap > 0
+    # UK: undo the offset when (quantile-) shifted scores are used, 
+    # also pvalue is not really probability in this case
+    # JIJ: I assume the negative is to make it so the smaller scores are the
+    # better ones. This seems to be the case as it is reversed upon return...
+    # I had originally assumed that the
+    # "temp_score + overlap * scores_offset * scores_scale" was meant to
+    # reverse the effect of scaling the matrix to go between 0 and bins but
+    # the formula doesn't seem right for that. I would have expected:
+    # scores_scale * temp_score + overlap * scores_offset
+    # I wonder if it was a mistake?
+    # Another posibility is that this is part of the method used to take into
+    # account non-overlapping columns, as before calculating p-values
+    # in calc_shifted_scores_pvalues_per_query it does:
+    # "temp_score - query_len * scores_offset * scores_scale"
+    # as query_len is always going to be larger than overlap this results
+    # in subracting away "scores_offset * scores_scale" for every
+    # non-overlapping query column. However the odd thing about that theory
+    # is that the full correction isn't applied here.
+    # undo the negation trick used to make the best scores the smallest
+    return round(score + overlap * scores_offset * scores_scale), overlap, config - wQ
 
 
 def get_PMFs(Γ, bins):
@@ -127,14 +184,21 @@ def align_motifs(arrays, length, bins=100):
     :return: aligned motifs each of length "length"
     """
     # tmp using first array as query and the rest as targets
-    Q, T = np.asarray(arrays["mean_3"]), np.vstack([v for k,v in arrays.items() if k != "mean_3"])
+    query = arrays["mean_3"]
+    targets = [v for k,v in arrays.items() if k != "mean_3"]
+    Q, T = np.asarray(query), np.vstack(targets)
     wQ, wT = len(Q), len(T)
     
-    Γ, offset, scale = integer_score(center_medians(ED(*all_vs_all(Q, T))), bins)
+    Γ, score_offset, score_scale = integer_score(center_medians(ED(*QT2XY(Q, T))), bins)
+
+    w_targets = [len(target) for target in targets]
+    optimal_scores, optimal_overlaps, optimal_offsets = \
+        zip(*(optimal_pairwise(Γ[:, target_stop-w_target : target_stop], score_offset, score_scale) 
+              for w_target, target_stop in zip(w_targets, np.cumsum(w_targets))))
+    
     
 
     PMFs = get_PMFs(Γ, bins)
-    
 
     return arrays
 
@@ -143,7 +207,7 @@ def main(args):
     args = parse_args(args)
     memes = mot.read_meme(args.infile)
     memes["matrices"] = align_motifs(memes["matrices"], args.length)
-    mot.write_meme(args.outfile, **memes)
+    # mot.write_meme(args.outfile, **memes)
 
 
 if __name__ == '__main__':
