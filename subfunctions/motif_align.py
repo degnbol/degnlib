@@ -2,12 +2,14 @@
 import argparse
 import math
 import numpy as np
-from degnutil import argument_parsing as argue, motif_util as mot, read_write as rw
-from degnutil.input_output import log
+from degnutil import argument_parsing as argue, motif_util as mot
+
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom.")
     argue.inoutfile(parser, help="MEME minimal format.")
+    parser.add_argument("-b", "--bins", default=100,
+                        help="How many bins to divide each Probability Density Function into. Higher numbers cost more but gives more precise p-values.")
     parser.add_argument("-l", "--length", 
             help="Length of alignment. All motifs have to fit inside this length. Trailing parts are trimmed and unaccounted for in alignment scoring.")
     
@@ -30,7 +32,8 @@ def QT2XY(Q, T):
     T = np.vstack(T)
     X = np.asarray([Q for _ in range(len(T))])
     Y = np.asarray([T for _ in range(len(Q))])
-    X = np.swapaxes(X, 0, 1)
+    X = X.swapaxes(0, 1)
+    assert X.shape == Y.shape
     return X, Y
 
 
@@ -66,8 +69,7 @@ def integer_score(Γ, bins):
     :param bins: max number
     :return: array of ints, score offset, score scale
     """
-    low = np.min(Γ)
-    high = np.max(Γ)
+    low, high = Γ.min(), Γ.max()
     if low == high: low -= 1
     offset = low = math.floor(low)
     scale = math.floor(bins / (high-low))
@@ -92,14 +94,14 @@ def optimal_pairwise(Γ_QT, score_offset, score_scale):
     return scores[best], overlaps[best], offsets[best]
 
 
-def get_overlap_score(Γ_QT, config, scores_offset, scores_scale):
+def get_overlap_score(Γ_QT, config, score_offset, score_scale):
     """
     Get the integer score for a specific overlap configuration
     from compute_overlap_score in tomtom.c
     :param Γ_QT: 
     :param config: 
-    :param scores_offset: 
-    :param scores_scale: 
+    :param score_offset: 
+    :param score_scale: 
     :return: integer score, overlap length, offset of query first position relative to target first position 
     """
     wQ, wT = Γ_QT.shape
@@ -127,7 +129,7 @@ def get_overlap_score(Γ_QT, config, scores_offset, scores_scale):
     # non-overlapping query column. However the odd thing about that theory
     # is that the full correction isn't applied here.
     # undo the negation trick used to make the best scores the smallest
-    return round(score + overlap * scores_offset * scores_scale), overlap, config - wQ
+    return np.round(score + overlap * score_offset * score_scale), overlap, config - wQ
 
 
 def get_PMFs(Γ, bins):
@@ -158,17 +160,56 @@ def get_PMFs(Γ, bins):
     return PMFs
 
 
-def PFMs2ps(PMFs):
+def get_max_align_p(PMFs, w_query, w_targets, score_offset, score_scale):
     """
-    Get p-value = 1-Cumulative Density Function
-    :param PMFs: matrix with Probability Mass Function along rows
-    :return: matrix with p-values for each point in the PMFs
+    Calculates the p-values of the shifted scores by finding the distribution of the maximal shifted alignments score for each possible target motif length
+    from reference_matrix in tomtom.c
+    :param PMFs: 
+    :param w_query: 
+    :param w_targets: 
+    :param score_offset: 
+    :param score_scale: 
+    :return: 
     """
-    # Compute p=1-cdf along rows for motif consisting of columns [start, end]
-    # almost the same as 1-pdf_new.cumsum() but not quite. 
-    ps = PMFs[:, ::-1].cumsum(axis=1)[:, ::-1]
-    ps[ps > 1] = 1
-    return ps
+    # pmf size if offsets are peeled off. Note that for an positive quantile shifted scores offset is always >= 0
+    PMFs_ext = np.zeros([PMFs.shape[0], PMFs.shape[1], math.ceil(PMFs.shape[2] - (w_query-1) * score_offset * score_scale)])
+
+    for start in range(w_query):
+        for end in range(start, w_query):
+            overlap = end - start + 1
+            offset_correction = round((w_query - overlap) * score_offset * score_scale)
+            assert offset_correction <= 0
+            PMFs_ext[start, end, -offset_correction : PMFs.shape[2]-offset_correction] = PMFs[start, end, :]
+
+    #// compute the probability mass function (pmf) of the best alignment shifted score for each target motif width
+    max_align_p = {}
+    for w_target in np.unique(w_targets):
+        PMF = np.zeros(PMFs_ext.shape[2])
+        PMF[0] = 1
+        
+        for i_align in range(w_query + w_target - 1):
+            if i_align < w_query:  # find the start and end columns of this alignment
+                start_col = w_query - i_align - 1
+                end_col = min(w_query, start_col+w_target) - 1
+            else:
+                start_col = 0
+                end_col = min(w_query, w_target+w_query - i_align - 1) - 1
+            
+            PMF_ext = PMFs_ext[start_col, end_col, :]
+            CDF_ext = PMF_ext.cumsum()
+            CDF     = PMF.cumsum()
+            
+            # next is the heart of the calculation of the PMF
+            PMF[0] *= PMF_ext[0]
+            PMF[1:] = PMF[1:] * (CDF_ext[:-1] + PMF_ext[1:]) + PMF_ext[1:] * CDF[:-1]
+    
+        max_align_p[w_target] = PMF[::-1].cumsum()[::-1]
+    return max_align_p
+
+
+def score2p(scores, w_query, w_targets, max_align_p, score_offset, score_scale):
+    scores = np.round(np.asarray(scores) - w_query * score_offset * score_scale)
+    return np.asarray([max_align_p[w_target][score] for score, w_target in zip(scores, w_targets)])
 
 
 def align_motifs(arrays, length, bins=100):
@@ -184,29 +225,29 @@ def align_motifs(arrays, length, bins=100):
     :return: aligned motifs each of length "length"
     """
     # tmp using first array as query and the rest as targets
-    query = arrays["mean_3"]
-    targets = [v for k,v in arrays.items() if k != "mean_3"]
+    query, targets = arrays["mean_3"], [v for k,v in arrays.items()]
     Q, T = np.asarray(query), np.vstack(targets)
-    wQ, wT = len(Q), len(T)
+    wQ = len(Q)
     
     Γ, score_offset, score_scale = integer_score(center_medians(ED(*QT2XY(Q, T))), bins)
-
+    
     w_targets = [len(target) for target in targets]
     optimal_scores, optimal_overlaps, optimal_offsets = \
         zip(*(optimal_pairwise(Γ[:, target_stop-w_target : target_stop], score_offset, score_scale) 
               for w_target, target_stop in zip(w_targets, np.cumsum(w_targets))))
-    
-    
 
-    PMFs = get_PMFs(Γ, bins)
-
+    max_align_p = get_max_align_p(get_PMFs(Γ, bins), wQ, w_targets, score_offset, score_scale)
+    ps = score2p(optimal_scores, wQ, w_targets, max_align_p, score_offset, score_scale)
+    Es = ps * len(targets)
+    print(Es)
+    
     return arrays
 
 
 def main(args):
     args = parse_args(args)
     memes = mot.read_meme(args.infile)
-    memes["matrices"] = align_motifs(memes["matrices"], args.length)
+    memes["matrices"] = align_motifs(memes["matrices"], args.length, args.bins)
     # mot.write_meme(args.outfile, **memes)
 
 
