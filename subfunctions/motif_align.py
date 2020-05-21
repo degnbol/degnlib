@@ -17,6 +17,22 @@ def parse_args(args):
     return argue.parse_inoutfile(args)
 
 
+def all_vs_all(Q, T):
+    """
+    Get two 3D arrays for comparison between each column in query and target.
+    :param Q: list of matrices or matrix, dim 0 is position, dim 1 is letter
+    :param T: list of matrices or matrix, dim 0 is position, dim 1 is letter
+    :return: X, Y
+    """
+    # converts list of matrices to single matrix (cat along dim 0), and does nothing to a matrix.
+    Q = np.vstack(Q)
+    T = np.vstack(T)
+    X = np.asarray([Q for _ in range(len(T))])
+    Y = np.asarray([T for _ in range(len(Q))])
+    X = np.swapaxes(X, 0, 1)
+    return X, Y
+
+
 def ED(X, Y):
     """
     Euclidean distance score.
@@ -47,30 +63,29 @@ def integer_score(Γ, bins):
     from scale_score_matrix in pssm.c
     :param Γ: scalar or array of floats
     :param bins: max number
-    :return: scalar or array of ints, offset, scale
+    :return: array of ints, offset, scale
     """
     low = np.min(Γ)
     high = np.max(Γ)
     if low == high: low -= 1
     offset = low = math.floor(low)
     scale = math.floor(bins / (high-low))
-    return np.round((Γ - offset) * scale), offset, scale
+    return np.round((Γ - offset) * scale).astype(int), offset, scale
 
 
 def get_PMFs(Γ, bins):
     """
-    reference matrix takes a start and end index in the query and gives you the row index where the PFM for that query stretch is found.
+    Get probability mass function histogram for all possible ranges within a query.
     from get_pv_lookup_new in tomtom.c
     :param Γ: matrix with integer scores with shape len(query) x len(all targets)
     :param bins: 
-    :return: Probability Mass Function values in matrix, reference matrix
+    :return: Probability Mass Function values in 3D array, indexing is [start index in query, end index in query, bin in PMF]
     """
     wQ, wT = Γ.shape
     
-    PFM_references = -np.ones([wQ, wQ])
-    PMFs = np.zeros([wQ * (wQ+1) / 2, wQ*bins + 1])
+    # I think this becomes triangular
+    PMFs = np.zeros([wQ, wQ, wQ*bins + 1])
     
-    idx = 0
     # make pdf for each potential section of query (start anywhere and end with any length contained inside the query)
     for start in range(wQ-1, 0-1, -1):
         PDF_last = np.zeros(wQ*bins + 1)
@@ -79,13 +94,11 @@ def get_PMFs(Γ, bins):
         for i in range(wQ - start):
             for j in range(wT):
                 s = Γ[start + i, j]
-                PMFs[idx, s:s+i*bins+1] += PDF_last[:i*bins+1] / wT
+                PMFs[start, start+i, s:s+i*bins+1] += PDF_last[:i*bins+1] / wT
 
-            PDF_last = PMFs[idx,:]
-            PFM_references[start, start+i] = idx
-            idx += 1
+            PDF_last = PMFs[start, start+i, :]
 
-    return PMFs, PFM_references
+    return PMFs
 
 
 def PFMs2ps(PMFs):
@@ -114,15 +127,13 @@ def align_motifs(arrays, length, bins=100):
     :return: aligned motifs each of length "length"
     """
     # tmp using first array as query and the rest as targets
-    Q, T = arrays[0], arrays[1:]
-    wQ, wT = len(Q), sum(len(t) for t in T)
+    Q, T = np.asarray(arrays["mean_3"]), np.vstack([v for k,v in arrays.items() if k != "mean_3"])
+    wQ, wT = len(Q), len(T)
     
-    Γ = ED([Q for _ in range(wT)], np.swapaxes([T for _ in range(wQ)], 0, 1))
-    assert Γ.shape == (wQ, wT)
-    Γ, offset, scale = integer_score(center_medians(Γ), bins)
+    Γ, offset, scale = integer_score(center_medians(ED(*all_vs_all(Q, T))), bins)
+    
 
-    PMFs, PFM_references = get_PMFs(Γ, bins)
-    ps = PFMs2ps(PMFs)
+    PMFs = get_PMFs(Γ, bins)
     
 
     return arrays
