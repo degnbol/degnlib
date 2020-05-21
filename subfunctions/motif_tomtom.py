@@ -112,25 +112,7 @@ def get_overlap_score(Γ_QT, config, score_offset, score_scale):
     scores = [Γ_QT[i, j] for i, j in zip(range(Q_start, wQ), range(T_start, wT))]
     score, overlap = sum(scores), len(scores)
     assert overlap > 0
-    # UK: undo the offset when (quantile-) shifted scores are used, 
-    # also pvalue is not really probability in this case
-    # JIJ: I assume the negative is to make it so the smaller scores are the
-    # better ones. This seems to be the case as it is reversed upon return...
-    # I had originally assumed that the
-    # "temp_score + overlap * scores_offset * scores_scale" was meant to
-    # reverse the effect of scaling the matrix to go between 0 and bins but
-    # the formula doesn't seem right for that. I would have expected:
-    # scores_scale * temp_score + overlap * scores_offset
-    # I wonder if it was a mistake?
-    # Another posibility is that this is part of the method used to take into
-    # account non-overlapping columns, as before calculating p-values
-    # in calc_shifted_scores_pvalues_per_query it does:
-    # "temp_score - query_len * scores_offset * scores_scale"
-    # as query_len is always going to be larger than overlap this results
-    # in subracting away "scores_offset * scores_scale" for every
-    # non-overlapping query column. However the odd thing about that theory
-    # is that the full correction isn't applied here.
-    # undo the negation trick used to make the best scores the smallest
+    # UK: undo the offset when median shifted scores are used 
     return np.round(score + overlap * score_offset * score_scale), overlap, config - wQ
 
 
@@ -247,7 +229,7 @@ def align_all(arrays, bins=100):
     """
     df = {"Query":[], "Target":[], "p-value":[], "E-value":[], "Offset":[], "Overlap":[]}
     
-    targets = arrays.values()
+    targets = list(arrays.values())
     for query_name, query in arrays.items():  # all vs. all
         ps, offsets, overlaps = align_query(query, targets, bins)
         df["Query"].extend(query_name for _ in targets)
