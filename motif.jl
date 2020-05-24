@@ -8,9 +8,7 @@ using ..CLI
 "Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom."
 @main function align(io=nothing, o=nothing; length=nothing, bins=100)
     @assert length !== nothing
-    println(io, o)
     i, o = inout(io, o)
-    println(i, o)
     MotifAlign.main(i, o, length; bins=bins)
 end
 

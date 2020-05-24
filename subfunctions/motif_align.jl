@@ -7,7 +7,7 @@ using ..MotifUtil
 
 function main(infile, outfile, window; bins=100)
     read_meme(infile)
-    write_meme(outfile)
+    #write_meme(outfile)
 end
 
 end;
