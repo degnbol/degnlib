@@ -1,5 +1,6 @@
 #!/usr/bin/env julia
 include("subfunctions/motif_align.jl")
+include("subfunctions/motif_echo.jl")
 include("degnutil/CLI.jl")
 
 using Fire
@@ -12,11 +13,10 @@ using ..CLI
     MotifAlign.main(i, o, length; bins=bins)
 end
 
-"Template function for inspiration (and to make sure that there are >1 functions so subfunction name actually has to be used)"
-@main function template(io=nothing, o=nothing; kwargument=0)
+"Echo function for inspiration (and to make sure that there are >1 functions so subfunction name actually has to be used)"
+@main function echo(io=nothing, o=nothing;)
     i, o = inout(io, o)
-    println("input:\t", i)
-    println("output:\t", o)
+    MotifEcho.main(i, o)
 end
 
 
