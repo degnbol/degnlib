@@ -9,7 +9,7 @@ using ..MotifUtil
 
 """
 Euclidean distance score.
-Reduce over the last axis alone, 
+Reduce over the last axis alone,
 which means if 1d you get a scalar score, if 2d you get a vector of scores and if 3d you get a matrix of scores.
 - X: array of values, e.g. frequencies for each letter.
 - Y: array of values, e.g. frequencies for each letter.
@@ -25,7 +25,7 @@ Get two 3D arrays with all unique pairs of comparison between each position in q
 - return: X, Y
 """
 function QT2XY(Q::Matrix, T::Matrix)
-    # we cat along axis 3 since using axis 1 or 2 will not add a new dimension. 
+    # we cat along axis 3 since using axis 1 or 2 will not add a new dimension.
     # Then we quickly move that new axis to dim 2 and 1 so that position in X changes along dim 1, and in Y along dim 2,
     # while there are no changes observed along dim 2 and 1. Dim 3 will then be letter for both X and Y.
     X = permutedims(cat((Q for _ in 1:size(T,1))...; dims=3), [1,3,2])
@@ -42,7 +42,7 @@ center_medians( Γ::Matrix) = Γ .-  median(Γ; dims=2)
 center_medians!(Γ::Matrix) = Γ .-= median(Γ; dims=2)
 
 """
-Reshape matrix Γ from Matrix to Matrix{Matrix} 
+Reshape matrix Γ from Matrix to Matrix{Matrix}
 with new indexing [query, target][query position, target position].
 """
 function jagged_Γ(Γ::Matrix, ws::Vector)
@@ -73,7 +73,7 @@ Get overall score where each motif has a specific offset.
 - T_offsets: 2D row vector
 - window: integer window length.
 """
-function get_score(Γ_jag::Matrix{Matrix}, Q_offsets::Matrix{Int}, T_offsets::Matrix{Int}, window::Int)
+function get_score(Γ_jag::Matrix{Matrix{Float64}}, Q_offsets::Matrix{Int}, T_offsets::Matrix{Int}, window::Int)
     sum(get_pair_score.(Γ_jag, Q_offsets, T_offsets, window))
 end
 
@@ -85,16 +85,13 @@ function align_motifs(motifs::OrderedDict, window::Int)
     ws = size.(matrices, 1)
 
     Γ_jag = jagged_Γ(ED(QT2XY(QT, QT)...) |> center_medians, ws)
-    
-    Q_offsets = zeros(Int, length(motifs));
-    T_offsets = zeros(Int, length(motifs));
 
-    @time println(get_score(Γ_jag, Q_offsets, T_offsets, window))
+    @time for i in 1:100
+        Q_offsets = zeros(Int, length(motifs), 1);
+        T_offsets = zeros(Int, 1, length(motifs));
 
-    Q_offsets[3] = -2
-    T_offsets[5] =  4
-
-    @time println(get_score(Γ_jag, Q_offsets, T_offsets, window))
+        get_score(Γ_jag, Q_offsets, T_offsets, window)
+    end
 
     motifs
 end
@@ -103,8 +100,7 @@ function main(infile, outfile, window::Int)
     memes = read_meme(infile)
     motifs = align_motifs(memes.motifs, window)
     # applying arg in expanding of memes is overridden by explicit call afterwards.
-    write_meme(outfile; memes..., motifs=motifs)
+    # write_meme(outfile; memes..., motifs=motifs)
 end
 
 end;
-
