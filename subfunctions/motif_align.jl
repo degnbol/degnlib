@@ -46,7 +46,7 @@ Reshape matrix Γ from Matrix to Matrix{Matrix}
 with new indexing [query, target][query position, target position].
 """
 function jagged_Γ(Γ::Matrix, ws::Vector)
-
+    [Γ[i-wQ+1:i, j-wT+1:j] for (wQ,i) in zip(ws,cumsum(ws)), (wT,j) in zip(ws,cumsum(ws))]
 end
 
 
@@ -86,10 +86,15 @@ function align_motifs(motifs::OrderedDict, window::Int)
 
     Γ_jag = jagged_Γ(ED(QT2XY(QT, QT)...) |> center_medians, ws)
     
-    Q_offsets = ;
-    T_offsets = ;
+    Q_offsets = zeros(Int, length(motifs));
+    T_offsets = zeros(Int, length(motifs));
 
-    println(get_score(Γ_jag, Q_offsets, T_offsets, window))
+    @time println(get_score(Γ_jag, Q_offsets, T_offsets, window))
+
+    Q_offsets[3] = -2
+    T_offsets[5] =  4
+
+    @time println(get_score(Γ_jag, Q_offsets, T_offsets, window))
 
     motifs
 end
