@@ -4,6 +4,7 @@ isdefined(Main, :MotifUtil) || include("../degnutil/motif_util.jl")
 module MotifAlign
 using DataStructures
 using Statistics
+using LinearAlgebra
 using ..MotifUtil
 
 """
@@ -41,36 +42,61 @@ center_medians( Γ::Matrix) = Γ .-  median(Γ; dims=2)
 center_medians!(Γ::Matrix) = Γ .-= median(Γ; dims=2)
 
 """
-Scale scores into range [0,bins]
-from scale_score_matrix in pssm.c
-- bins: max number
-- return: Matrix{Int}, score offset, score scale
+Reshape matrix Γ from Matrix to Matrix{Matrix} 
+with new indexing [query, target][query position, target position].
 """
-function integer_score(Γ::Matrix, bins::Int)
-    low, high = minimum(Γ), maximum(Γ)
-    if low == high low -= 1 end
-    offset = low = floor(low)
-    scale = floor(bins / (high - low))
-    round.(Int, Γ .- offset) .* scale, offset, scale
+function jagged_Γ(Γ::Matrix, ws::Vector)
+
 end
 
 
-function align_motifs(motifs::OrderedDict, window::Int; bins::Int=100)
+"""
+Get score for a specific pair each with a given offset.
+- Γ_QT: score matrix with each position in a query along dim 1, and each position in a target along dim 2.
+- Q_offset: How much query is shifted relative to the window.
+- T_offset: How much target is shifted relative to the window.
+"""
+function get_pair_score(Γ_QT::Matrix, Q_offset::Int, T_offset::Int, window::Int)
+    wQ, wT = size(Γ_QT)
+    # indices within Q and T that fits inside the window
+    Q_ind = (1:window) .- Q_offset
+    T_ind = (1:window) .- T_offset
+    # only use indices inside the query and target
+    valid = (1 .<= Q_ind .<= wQ) .& (1 .<= T_ind .<= wT)
+    Γ_QT[CartesianIndex.(Q_ind, T_ind)[valid]] |> sum
+end
+
+"""
+Get overall score where each motif has a specific offset.
+- Γ: matrix with indexing [query, target][query position, target position]
+- Q_offsets: 2D column vector
+- T_offsets: 2D row vector
+- window: integer window length.
+"""
+function get_score(Γ_jag::Matrix{Matrix}, Q_offsets::Matrix{Int}, T_offsets::Matrix{Int}, window::Int)
+    sum(get_pair_score.(Γ_jag, Q_offsets, T_offsets, window))
+end
+
+
+function align_motifs(motifs::OrderedDict, window::Int)
     # assume all column names are the same
     matrices = Array.(values(motifs))
     QT = vcat(matrices...)
+    ws = size.(matrices, 1)
 
-    Γ = ED(QT2XY(QT, QT)...)
-    center_medians!(Γ)
-    Γ, score_offset, score_scale = integer_score(Γ, bins)
-
+    Γ_jag = jagged_Γ(ED(QT2XY(QT, QT)...) |> center_medians, ws)
     
+    Q_offsets = ;
+    T_offsets = ;
+
+    println(get_score(Γ_jag, Q_offsets, T_offsets, window))
+
     motifs
 end
 
-function main(infile, outfile, window::Int; bins::Int=100)
+function main(infile, outfile, window::Int)
     memes = read_meme(infile)
-    motifs = align_motifs(memes.motifs, window; bins=bins)
+    motifs = align_motifs(memes.motifs, window)
     # applying arg in expanding of memes is overridden by explicit call afterwards.
     write_meme(outfile; memes..., motifs=motifs)
 end
