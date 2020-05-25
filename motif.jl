@@ -7,7 +7,7 @@ using Fire
 using ..CLI
 
 "Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom."
-@main function align(io=nothing, o=nothing; length=nothing, bins=100)
+@main function align(io=nothing, o=nothing; length::Int=nothing, bins::Int=100)
     @assert length !== nothing
     i, o = inout(io, o)
     MotifAlign.main(i, o, length; bins=bins)

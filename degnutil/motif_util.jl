@@ -19,7 +19,7 @@ Read minimal MEME format.
 http://meme-suite.org/doc/meme-format.html
 """
 function read_meme(handleish)
-    alphabet, strands, bg_freq, matrices, n_samples = nothing, nothing, nothing, OrderedDict(), OrderedDict()
+    alphabet, strands, bg_freq, motifs, n_samples = nothing, nothing, nothing, OrderedDict(), OrderedDict()
     name = nothing
 
     io = InputOutput.open(handleish)
@@ -67,7 +67,7 @@ function read_meme(handleish)
                 n_samples[name] = mat_info["nsites"]
             end
             # read the matrix numbers
-            matrices[name] = []
+            motifs[name] = []
             for mat_line in eachline(io)
                 mat_line = strip(mat_line)
                 if mat_line == "" break end
@@ -75,7 +75,7 @@ function read_meme(handleish)
                     name = split(mat_line)[2]  # ignore alternative names
                     break
                 end
-                push!(matrices[name], split(mat_line))
+                push!(motifs[name], split(mat_line))
                 if "alength" in keys(mat_info)
                     @assert length(split(mat_line)) == mat_info["alength"]
                 end
@@ -86,35 +86,35 @@ function read_meme(handleish)
 
     # parse list of list of string into matrix of int or float.
     # position along axis=1, and letter along axis=2
-    for (k, v) in matrices matrices[k] = parse_intfloat(hcat(v...))' end
+    for (k, v) in motifs motifs[k] = parse_intfloat(hcat(v...))' end
     # assign alphabet names to columns
     if alphabet !== nothing
-        for (k, v) in matrices matrices[k] = DataFrame(v, string.(alphabet)) end
+        for (k, v) in motifs motifs[k] = DataFrame(v, string.(alphabet)) end
     end
 
-    (alphabet=alphabet, strands=strands, bg_freq=bg_freq, matrices=matrices, n_samples=n_samples)
+    (alphabet=alphabet, strands=strands, bg_freq=bg_freq, motifs=motifs, n_samples=n_samples)
 end
 
 
 """
 Write MEME minimal version 4 format.
 """
-function write_meme(handleish; alphabet=nothing, strands=nothing, bg_freq=nothing, matrices, n_samples=nothing)
+function write_meme(handleish; alphabet=nothing, strands=nothing, bg_freq=nothing, motifs, n_samples=nothing)
     # get alphabet
     alphabet !== nothing || 
     (alphabet = get_alphabet(bg_freq); alphabet !== nothing) || 
-    (alphabet = get_alphabet(matrices))
+    (alphabet = get_alphabet(motifs))
     if alphabet !== nothing
         alphabet = join(alphabet)
         # motifs should have the same alphabet
-        for matrix in values(matrices)
+        for matrix in values(motifs)
             mat_alphabet = get_alphabet(matrix)
             @assert mat_alphabet === nothing || join(mat_alphabet) == alphabet "Motifs have different alphabets."
         end
     end
 
     bg_freq = get_bg_freq(bg_freq, alphabet)
-    n_samples = get_n_samples(n_samples, matrices)
+    n_samples = get_n_samples(n_samples, motifs)
 
     io = InputOutput.open(handleish, "w")
     write(io, "MEME version 4\n\n")
@@ -125,7 +125,7 @@ function write_meme(handleish; alphabet=nothing, strands=nothing, bg_freq=nothin
         write(io, join((join(kv, " ") for kv in bg_freq), " ") * "\n\n")
     end
 
-    for (name, matrix) in matrices
+    for (name, matrix) in motifs
         w, alength = size(matrix)
         nsites = get(n_samples, name, nothing)
         write(io, "MOTIF $name\n")
@@ -140,8 +140,8 @@ function write_meme(handleish; alphabet=nothing, strands=nothing, bg_freq=nothin
 end
 
 get_alphabet(bg_freqs::OrderedDict{Float64}) = keys(bg_freqs)
-function get_alphabet(matrices::OrderedDict)
-    for matrix in values(matrices)
+function get_alphabet(motifs::OrderedDict)
+    for matrix in values(motifs)
         alphabet = get_alphabet(matrix)
         alphabet === nothing || return alphabet
     end
@@ -155,8 +155,8 @@ get_bg_freq(bg_freq::Vector, alphabet) = OrderedDict(zip(alphabet, bg_freq))
 get_bg_freq(::Nothing, ::Any) = nothing
 
 get_n_samples(n_samples::OrderedDict, ::Any) = n_samples
-get_n_samples(n_samples::Vector, matrices::OrderedDict) = OrderedDict(zip(keys(matrices), n_samples))
-get_n_samples(n_samples::Int, matrices::OrderedDict) = OrderedDict((k, n_samples) for k in keys(matrices))
+get_n_samples(n_samples::Vector, motifs::OrderedDict) = OrderedDict(zip(keys(motifs), n_samples))
+get_n_samples(n_samples::Int, motifs::OrderedDict) = OrderedDict((k, n_samples) for k in keys(motifs))
 get_n_samples(::Nothing, ::Any) = OrderedDict{String,Int}()
 
 
