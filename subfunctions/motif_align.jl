@@ -8,8 +8,11 @@ module MotifAlign
 using DataStructures
 using Statistics
 using Distributions: entropy
+using Random: shuffle
 using LinearAlgebra
 using Logging
+using BenchmarkTools
+#using DelimitedFiles
 using ..MotifUtil, ..BioUtil, ..ArrayUtil
 
 """
@@ -141,10 +144,57 @@ function IC_filter_offsets(matrix::Matrix, offsets, min_frac::Float64, window::I
 end
 
 """
-Get worst possible score for an offset.
+Get worst possible score for an offset, where other offsets can assume any potential value.
+- Π_col: column of Π, containing pairwise scores for a motif at a specific offset compared to all other motifs at all potential offsets.
+- ranges: list of ranges containing each motif, in order to separate rows of the column into groups for each motif.
 """
-function worstcase(Π, w_offsets)
-    
+worstcase(Π_col::AbstractVector, ranges) = sum(minimum(Π_col[r]) for r in ranges)
+"Same as worstcase but max among scores instead of min."
+bestcase( Π_col::AbstractVector, ranges) = sum(maximum(Π_col[r]) for r in ranges)
+
+"""
+Get logical indexing of the offsets that are in best case better than all worst case offsets for the particular motif.
+"""
+function better_than_worst(Π, ranges)
+    worst = worstcase.(eachcol(Π), Ref(ranges))
+    best  = bestcase.( eachcol(Π), Ref(ranges))
+
+    vcat((best[r] .> maximum(worst[r]) for r in ranges)...)
+end
+
+
+"""
+Find optimal offsets for all motifs with a simple method that iteratively finds the best solution.
+This assumes the problem is convex and we don't end in a local maximum.
+"""
+solve_convex(Π::Matrix, ranges::Base.Generator) = solve_convex(Π, collect(ranges); max_iterations=1000)
+function solve_convex(Π::Matrix, ranges::Vector)
+    scores = zeros(max_iterations+1)
+    # first, find the best offset for each motif, measured on all potential offsets for the other motifs.
+    solution, scores[1] = _next_solution(Π, ranges)
+    # 0-indexed ind of each motif. Converts solution ind within each range to index along a dim in Π matrix.
+    sol2ind = [r[1]-1 for r in ranges]
+    # iterate until convergence or max_iterations
+    solution_last = copy(solution)
+    i_ranges = 1:length(ranges)
+    for i in 1:max_iterations
+        i % 100 == 0 && @info "iteration= $i\tscore= $(scores[end])"
+        shuffle!(ind_ranges)
+        solution[ind_ranges], scores[i+1] = _next_solution(Π, ranges[ind_ranges], solution + sol2ind)
+        if all(solution .== solution_last) scores = scores[1:i+1]; break end
+        solution_last .= solution
+    end
+    solution, scores
+end
+
+"""
+Helper function for solve_convex. 
+Finds the offset in each range that results in the largest score given all other offsets.
+"""
+_next_solution(Π::Matrix, ranges::Vector) = _next_solution(Π, ranges, :)
+function _next_solution(Π::Matrix, ranges::Vector, rows)
+    solution, scores = zip((findmax(dropdims(sum(Π[rows, r]; dims=1); dims=1)) for r in ranges)...)
+    return solution, sum(scores)
 end
 
 
@@ -161,16 +211,16 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
     w_offsets = length.(offsets)
     @info "Number of global scores to compare=" prod(BigInt.(w_offsets))
     
-    # TEMP
-    rowcols = cumsum(w_offsets)
-
     QT = vcat(matrices...)
-    Γ = ED(QT2XY(QT, QT)...)
-    #center_medians!(Γ)
+    Γ = ED(QT2XY(QT, QT)...) |> center_medians
     Π = get_pair_scores(jagged_Γ(Γ, ws), offsets, window)
     @info "size(Π)=" size(Π)
 
-    @time get_score.(Ref(Π), (rowcols for i in 1:10^7))
+    impossible = .!better_than_worst(Π, cumrange(w_offsets))
+    any(impossible) && @info "There are some offsets that will never be the solution that can be removed."
+
+    solution = solve_convex(Π, cumrange(w_offsets))
+    println(solution)
 
     motifs
 end
