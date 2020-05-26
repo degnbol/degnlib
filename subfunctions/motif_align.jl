@@ -1,11 +1,14 @@
 #!/usr/bin/env julia
 isdefined(Main, :MotifUtil) || include("../degnutil/motif_util.jl")
+isdefined(Main, :BioUtil) || include("../degnutil/bio_util.jl")
 
 module MotifAlign
 using DataStructures
 using Statistics
+using Distributions: entropy
 using LinearAlgebra
-using ..MotifUtil
+using Logging
+using ..MotifUtil, ..BioUtil
 
 """
 Euclidean distance score.
@@ -49,6 +52,14 @@ function jagged_Γ(Γ::Matrix, ws::Vector)
     [Γ[i-wQ+1:i, j-wT+1:j] for (wQ,i) in zip(ws,cumsum(ws)), (wT,j) in zip(ws,cumsum(ws))]
 end
 
+"""
+Unjag matrix of matrices, where a matrix contains a matrix within each element.
+Each matrix within are then hcatted side-by-side and vcatted above one another.
+It is necessary that heights are the same for all array[i,:] matrices
+and widths are the same for all array[:,j] matrices.
+"""
+unjag(array::Matrix) = hcat((vcat(array[:,j] ...) for j in 1:size(array,2))...)
+
 
 """
 Get score for a specific pair each with a given offset.
@@ -67,6 +78,18 @@ function get_pair_score(Γ_QT::Matrix, Q_offset::Int, T_offset::Int, window::Int
 end
 
 """
+- Q_offsets: vector or range of ints
+- T_offsets: vector or range of ints
+"""
+function get_pair_scores(Γ_QT::Matrix, Q_offsets, T_offsets, window::Int)
+    get_pair_score.(Ref(Γ_QT), reshape(Q_offsets, :, 1), reshape(T_offsets, 1, :), window)
+end
+function get_pair_scores(Γ_jag::Matrix{Matrix{Float64}}, offsets::Vector, window::Int)
+    unjag(get_pair_scores.(Γ_jag, reshape(offsets, :, 1), reshape(offsets, 1, :), window))
+end
+
+
+"""
 Get overall score where each motif has a specific offset.
 - Γ: matrix with indexing [query, target][query position, target position]
 - Q_offsets: 2D column vector
@@ -76,29 +99,56 @@ Get overall score where each motif has a specific offset.
 function get_score(Γ_jag::Matrix{Matrix{Float64}}, Q_offsets::Matrix{Int}, T_offsets::Matrix{Int}, window::Int)
     sum(get_pair_score.(Γ_jag, Q_offsets, T_offsets, window))
 end
+"""
+A hopefully more efficient method to get a global score.
+"""
+get_score(Π::Matrix, rowcols::Vector) = sum(Π[rowcols, rowcols])
 
 
-function align_motifs(motifs::OrderedDict, window::Int)
+"""
+Get range of potential offsets for a motif,
+where it will overlap with the window by the at least the given minimum.
+- w: width of motif.
+- window: length of window.
+- min_overlap: minimum overlap of motif and window.
+"""
+get_offsets(w::Int, window::Int; min_overlap::Int=1) = -w+min_overlap:window-min_overlap
+
+"""
+Get total information content for each given offset for a matrix.
+"""
+function get_ICs(matrix::Matrix, offsets, window::Int)
+    # TODO change matrix depending on offset
+    sum(get_IC.(matrix))
+end
+
+function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_frac::Float64)
     # assume all column names are the same
     matrices = Array.(values(motifs))
     QT = vcat(matrices...)
     ws = size.(matrices, 1)
+    offsets = get_offsets.(ws, window; min_overlap=min_overlap)
+    offset_ICs = get_ICs.(matrices, offsets, window)
+    w_offsets = length.(offsets)
+    # TEMP
+    rowcols = cumsum(w_offsets)
+    @info "Number of global scores to compare=" prod(BigInt.(w_offsets))
 
     Γ_jag = jagged_Γ(ED(QT2XY(QT, QT)...) |> center_medians, ws)
+    @info "size(Γ_jag)=" size(Γ_jag)
+    Π = get_pair_scores(Γ_jag, offsets, window)
+    @info "size(Π)=" size(Π)
 
-    @time for i in 1:100
-        Q_offsets = zeros(Int, length(motifs), 1);
-        T_offsets = zeros(Int, 1, length(motifs));
-
-        get_score(Γ_jag, Q_offsets, T_offsets, window)
+    @time for i in 1:10^7
+        get_score(Π, rowcols)
     end
 
     motifs
 end
 
-function main(infile, outfile, window::Int)
+function main(infile, outfile, window::Int; min_overlap::Int=3, min_frac::Float64=.5)
     memes = read_meme(infile)
-    motifs = align_motifs(memes.motifs, window)
+    motifs = align_motifs(memes.motifs, window, min_overlap, min_frac)
     # applying arg in expanding of memes is overridden by explicit call afterwards.
     # write_meme(outfile; memes..., motifs=motifs)
 end
