@@ -1,6 +1,8 @@
 #!/usr/bin/env julia
 isdefined(Main, :MotifUtil) || include("../degnutil/motif_util.jl")
 isdefined(Main, :BioUtil) || include("../degnutil/bio_util.jl")
+isdefined(Main, :ArrayUtil) || include("../degnutil/array_util.jl")
+
 
 module MotifAlign
 using DataStructures
@@ -8,7 +10,7 @@ using Statistics
 using Distributions: entropy
 using LinearAlgebra
 using Logging
-using ..MotifUtil, ..BioUtil
+using ..MotifUtil, ..BioUtil, ..ArrayUtil
 
 """
 Euclidean distance score.
@@ -49,7 +51,7 @@ Reshape matrix Γ from Matrix to Matrix{Matrix}
 with new indexing [query, target][query position, target position].
 """
 function jagged_Γ(Γ::Matrix, ws::Vector)
-    [Γ[i-wQ+1:i, j-wT+1:j] for (wQ,i) in zip(ws,cumsum(ws)), (wT,j) in zip(ws,cumsum(ws))]
+    [Γ[is, js] for is in cumrange(ws), js in cumrange(ws)]
 end
 
 """
@@ -102,7 +104,7 @@ end
 """
 A hopefully more efficient method to get a global score.
 """
-get_score(Π::Matrix, rowcols::Vector) = sum(Π[rowcols, rowcols])
+get_score(Π::Matrix, rowcols::Vector) = view(Π, rowcols, rowcols) |> sum
 
 
 """
@@ -115,33 +117,60 @@ where it will overlap with the window by the at least the given minimum.
 get_offsets(w::Int, window::Int; min_overlap::Int=1) = -w+min_overlap:window-min_overlap
 
 """
+Get part of matrix present within window.
+- offset: how much the matrix is shifted relative to the window.
+"""
+get_matrix_in_window(matrix::Matrix, offset::Int, window::Int) = matrix[max(-offset,0)+1:min(end,window-offset), :]
+
+"""
 Get total information content for each given offset for a matrix.
 """
-function get_ICs(matrix::Matrix, offsets, window::Int)
-    # TODO change matrix depending on offset
-    sum(get_IC.(matrix))
+get_ICs(matrix::Matrix, offsets, window::Int) = sum.(get_IC.(get_matrix_in_window.(Ref(matrix), offsets, window)))
+get_ICs(matrix::Matrix, offsets, n_samples::Int, window::Int) = sum.(get_IC.(get_matrix_in_window.(Ref(matrix), offsets, window), n_samples))
+
+"""
+Filter potential offsets by information content.
+- matrix: frequencies to calculate IC from.
+- offsets: list or range of potential offsets for the matrix. 
+- min_frac: an offset if IC > min_frac * max(ICs)
+- window: length of window used for calculating IC.
+"""
+function IC_filter_offsets(matrix::Matrix, offsets, min_frac::Float64, window::Int)
+    ICs = get_ICs(matrix, offsets, window)
+    offsets[ICs .> min_frac * maximum(ICs)]
 end
 
+"""
+Get worst possible score for an offset.
+"""
+function worstcase(Π, w_offsets)
+    
+end
+
+
+
+"""
+Align all motifs to all others within a window of allowed positions.
+"""
 function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_frac::Float64)
     # assume all column names are the same
     matrices = Array.(values(motifs))
-    QT = vcat(matrices...)
     ws = size.(matrices, 1)
     offsets = get_offsets.(ws, window; min_overlap=min_overlap)
-    offset_ICs = get_ICs.(matrices, offsets, window)
+    offsets = IC_filter_offsets.(matrices, offsets, min_frac, window)
     w_offsets = length.(offsets)
+    @info "Number of global scores to compare=" prod(BigInt.(w_offsets))
+    
     # TEMP
     rowcols = cumsum(w_offsets)
-    @info "Number of global scores to compare=" prod(BigInt.(w_offsets))
 
-    Γ_jag = jagged_Γ(ED(QT2XY(QT, QT)...) |> center_medians, ws)
-    @info "size(Γ_jag)=" size(Γ_jag)
-    Π = get_pair_scores(Γ_jag, offsets, window)
+    QT = vcat(matrices...)
+    Γ = ED(QT2XY(QT, QT)...)
+    #center_medians!(Γ)
+    Π = get_pair_scores(jagged_Γ(Γ, ws), offsets, window)
     @info "size(Π)=" size(Π)
 
-    @time for i in 1:10^7
-        get_score(Π, rowcols)
-    end
+    @time get_score.(Ref(Π), (rowcols for i in 1:10^7))
 
     motifs
 end
