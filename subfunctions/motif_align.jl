@@ -8,7 +8,7 @@ module MotifAlign
 using DataStructures
 using Statistics
 using Distributions: entropy
-using Random: shuffle
+using Random: shuffle!
 using LinearAlgebra
 using Logging
 using BenchmarkTools
@@ -23,7 +23,10 @@ which means if 1d you get a scalar score, if 2d you get a vector of scores and i
 - Y: array of values, e.g. frequencies for each letter.
 - return: -euclidean distance
 """
-ED(X::Array, Y::Array) = (dim=ndims(X); .- .√dropdims(sum((X .- Y).^2; dims=dim); dims=dim))
+function ED(X::Array, Y::Array)
+    dim=ndims(X)
+    .- .√dropdims(sum((X .- Y).^2; dims=dim); dims=dim)
+end
 
 
 """
@@ -120,10 +123,23 @@ where it will overlap with the window by the at least the given minimum.
 get_offsets(w::Int, window::Int; min_overlap::Int=1) = -w+min_overlap:window-min_overlap
 
 """
-Get part of matrix present within window.
+Get part of matrix (or dataframe) present within window.
 - offset: how much the matrix is shifted relative to the window.
 """
-get_matrix_in_window(matrix::Matrix, offset::Int, window::Int) = matrix[max(-offset,0)+1:min(end,window-offset), :]
+get_matrix_in_window(matrix, offset::Int, window::Int) = matrix[max(0,-offset)+1 : min(end,window-offset), :]
+"""
+Get part of matrix (or dataframe) present within window where other parts of the window are zeros.
+"""
+function get_matrix_in_window_pad(matrix::Matrix, offset::Int, window::Int)
+    ret = similar(matrix, window, size(matrix,2))
+    ret[max(0,offset)+1 : min(end,size(matrix,1)+offset), :] = get_matrix_in_window(matrix, offset, window)
+    ret
+end
+function get_matrix_in_window_pad(dataframe::DataFrame, offset::Int, window::Int)
+    ret = similar(dataframe, window)
+    ret[max(0,offset)+1 : min(end,size(matrix,1)+offset), :] = get_matrix_in_window(dataframe, offset, window)
+    ret
+end
 
 """
 Get total information content for each given offset for a matrix.
@@ -167,21 +183,21 @@ end
 Find optimal offsets for all motifs with a simple method that iteratively finds the best solution.
 This assumes the problem is convex and we don't end in a local maximum.
 """
-solve_convex(Π::Matrix, ranges::Base.Generator) = solve_convex(Π, collect(ranges); max_iterations=1000)
-function solve_convex(Π::Matrix, ranges::Vector)
-    scores = zeros(max_iterations+1)
+solve_convex(Π::Matrix, ranges::Base.Generator) = solve_convex(Π, collect(ranges))
+function solve_convex(Π::Matrix, ranges::Vector; max_iterations=100)
+    scores = zeros(max_iterations)
     # first, find the best offset for each motif, measured on all potential offsets for the other motifs.
-    solution, scores[1] = _next_solution(Π, ranges)
+    solution, _ = _next_solution(Π, ranges)
     # 0-indexed ind of each motif. Converts solution ind within each range to index along a dim in Π matrix.
     sol2ind = [r[1]-1 for r in ranges]
     # iterate until convergence or max_iterations
-    solution_last = copy(solution)
-    i_ranges = 1:length(ranges)
+    solution_last = similar(solution)
+    indices = collect(1:length(ranges))
     for i in 1:max_iterations
-        i % 100 == 0 && @info "iteration= $i\tscore= $(scores[end])"
-        shuffle!(ind_ranges)
-        solution[ind_ranges], scores[i+1] = _next_solution(Π, ranges[ind_ranges], solution + sol2ind)
-        if all(solution .== solution_last) scores = scores[1:i+1]; break end
+        shuffle!(indices)
+        solution[indices], scores[i] = _next_solution(Π, ranges[indices], solution + sol2ind)
+        @info "iteration= $i\tscore= $(scores[i])"
+        if all(solution .== solution_last) scores = scores[1:i]; break end
         solution_last .= solution
     end
     solution, scores
@@ -193,8 +209,8 @@ Finds the offset in each range that results in the largest score given all other
 """
 _next_solution(Π::Matrix, ranges::Vector) = _next_solution(Π, ranges, :)
 function _next_solution(Π::Matrix, ranges::Vector, rows)
-    solution, scores = zip((findmax(dropdims(sum(Π[rows, r]; dims=1); dims=1)) for r in ranges)...)
-    return solution, sum(scores)
+    scores, solution = zip((findmax(dropdims(sum(Π[rows, r]; dims=1); dims=1)) for r in ranges)...)
+    return collect(solution), sum(scores)  # collect, since it is an NTuple (unmutable, and has no similar method)
 end
 
 
@@ -219,9 +235,13 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
     impossible = .!better_than_worst(Π, cumrange(w_offsets))
     any(impossible) && @info "There are some offsets that will never be the solution that can be removed."
 
-    solution = solve_convex(Π, cumrange(w_offsets))
-    println(solution)
+    sol, sol_scores = solve_convex(Π, cumrange(w_offsets))
+    sol_offsets = [o[s] for (o,s) in zip(offsets, sol)]
+    @info "Solution offsets=" sol_offsets
 
+    for ((k, v), sol_offset) in zip(motifs, sol_offsets)
+        motifs[k] = get_matrix_in_window(v, sol_offset, window)
+    end
     motifs
 end
 
@@ -229,7 +249,7 @@ function main(infile, outfile, window::Int; min_overlap::Int=3, min_frac::Float6
     memes = read_meme(infile)
     motifs = align_motifs(memes.motifs, window, min_overlap, min_frac)
     # applying arg in expanding of memes is overridden by explicit call afterwards.
-    # write_meme(outfile; memes..., motifs=motifs)
+    write_meme(outfile; memes..., motifs=motifs)
 end
 
 end;
