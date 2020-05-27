@@ -5,7 +5,7 @@ isdefined(Main, :ArrayUtil) || include("../degnutil/array_util.jl")
 
 
 module MotifAlign
-using DataStructures
+using DataStructures, DataFrame
 using Statistics
 using Distributions: entropy
 using Random: shuffle!
