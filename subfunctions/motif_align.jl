@@ -5,7 +5,7 @@ isdefined(Main, :ArrayUtil) || include("../degnutil/array_util.jl")
 
 
 module MotifAlign
-using DataStructures, DataFrame
+using DataStructures, DataFrames
 using Statistics
 using Distributions: entropy
 using Random: shuffle!
@@ -132,12 +132,14 @@ Get part of matrix (or dataframe) present within window where other parts of the
 """
 function get_matrix_in_window_pad(matrix::Matrix, offset::Int, window::Int)
     ret = similar(matrix, window, size(matrix,2))
+    ret .= 0
     ret[max(0,offset)+1 : min(end,size(matrix,1)+offset), :] = get_matrix_in_window(matrix, offset, window)
     ret
 end
-function get_matrix_in_window_pad(dataframe::DataFrame, offset::Int, window::Int)
-    ret = similar(dataframe, window)
-    ret[max(0,offset)+1 : min(end,size(matrix,1)+offset), :] = get_matrix_in_window(dataframe, offset, window)
+function get_matrix_in_window_pad(matrix::DataFrame, offset::Int, window::Int)
+    ret = similar(matrix, window)
+    ret .= 0
+    ret[max(0,offset)+1 : min(end,size(matrix,1)+offset), :] = get_matrix_in_window(matrix, offset, window)
     ret
 end
 
@@ -225,7 +227,7 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
     offsets = get_offsets.(ws, window; min_overlap=min_overlap)
     offsets = IC_filter_offsets.(matrices, offsets, min_frac, window)
     w_offsets = length.(offsets)
-    @info "Number of global scores to compare=" prod(BigInt.(w_offsets))
+    @debug "Number of global scores to compare=" prod(BigInt.(w_offsets))
     
     QT = vcat(matrices...)
     Γ = ED(QT2XY(QT, QT)...) |> center_medians
@@ -237,10 +239,10 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
 
     sol, sol_scores = solve_convex(Π, cumrange(w_offsets))
     sol_offsets = [o[s] for (o,s) in zip(offsets, sol)]
-    @info "Solution offsets=" sol_offsets
+    @info sol_offsets
 
     for ((k, v), sol_offset) in zip(motifs, sol_offsets)
-        motifs[k] = get_matrix_in_window(v, sol_offset, window)
+        motifs[k] = get_matrix_in_window_pad(v, sol_offset, window)
     end
     motifs
 end
