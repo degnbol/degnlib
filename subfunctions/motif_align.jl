@@ -21,7 +21,7 @@ which means if 1d you get a scalar score, if 2d you get a vector of scores and i
 - Y: array of values, e.g. frequencies for each letter.
 - return: -euclidean distance
 """
-function ED(X::Array, Y::Array)
+function ED(X::AbstractArray, Y::AbstractArray)
     dim=ndims(X)
     .- .√dropdims(sum((X .- Y).^2; dims=dim); dims=dim)
 end
@@ -30,7 +30,7 @@ end
 Another idea for a scoring as alternative to ED.
 Rewards frequencies that are in agreement but is neutral for no agreement.
 """
-function prod_score(X::Array, Y::Array)
+function prod_score(X::AbstractArray, Y::AbstractArray)
     dim=ndims(X)
     dropdims(sum(X .* Y; dims=dim); dims=dim)
 end
@@ -104,9 +104,9 @@ function get_pair_score(Γ_QT::Matrix, offset_Q::Int, offset_T::Int, gap_scores_
     # indices inside the query and target
     in_Q = 1 .<= Q_ind .<= wQ
     in_T = 1 .<= T_ind .<= wT
-    overlap_score = Γ_QT[CartesianIndex.(Q_ind, T_ind)[inQ .& inT]] |> sum
+    overlap_score = Γ_QT[CartesianIndex.(Q_ind, T_ind)[in_Q .& in_T]] |> sum
     # add gap scoring
-    sum(gap_scores_Q[in_Q .& .!in_T]) + sum(gap_scores_T[in_T .& .!in_Q]) + overlap_score
+    sum(gap_scores_Q[Q_ind[in_Q .& .!in_T]]) + sum(gap_scores_T[T_ind[in_T .& .!in_Q]]) + overlap_score
 end
 
 """
@@ -114,10 +114,10 @@ end
 - offsets_T: vector or range of ints
 """
 function get_pair_scores(Γ_QT::Matrix, offsets_Q, offsets_T, window::Int)
-    [get_pair_score(Γ_QT[qo,to], offsets_Q[qo], offsets_T[to], window) for qo in 1:size(Γ_QT,1), to in 1:size(Γ_QT,2)]
+    [get_pair_score(Γ_QT, oq, ot, window) for oq in offsets_Q, ot in offsets_T]
 end
 function get_pair_scores(Γ_QT::Matrix, offsets_Q, offsets_T, gap_scores_Q, gap_scores_T, window::Int)
-    [get_pair_score(Γ_QT[qo,to], offsets_Q[qo], offsets_T[to], gap_scores_Q[qo], gap_scores_T[to], window) for qo in 1:size(Γ_QT,1), to in 1:size(Γ_QT,2)]
+    [get_pair_score(Γ_QT, oq, ot, gap_scores_Q, gap_scores_T, window) for oq in offsets_Q, ot in offsets_T]
 end
 
 function get_pair_scores(Γ_jag::Matrix{Matrix{Float64}}, offsets::Vector, window::Int)
@@ -132,8 +132,8 @@ end
 - bg_freqs: gap is treated as a position with background frequency of each letter.
 """
 function get_gap_scores(QT::Matrix, offset_ranges, bg_freqs::Vector=ones(size(QT,2))/size(QT,2); score_func=ED)
-    scores = score_func(QT, bg_freqs)
-    [scores[r] for i in offset_ranges]
+    scores::Vector = score_func(QT, bg_freqs')
+    [scores[r] for r in offset_ranges]
 end
 
 """
@@ -266,18 +266,17 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
     offsets = get_offsets.(ws, window; min_overlap=min_overlap)
     offsets = IC_filter_offsets.(matrices, offsets, min_frac, window)
     w_offsets = length.(offsets)
-    offset_ranges = cumrange(w_offsets)
     @debug "Number of global scores to compare=" prod(BigInt.(w_offsets))
     
     QT = vcat(matrices...)
     Γ = score_func(QT2XY(QT, QT)...) #|> center_medians
-    Π = get_pair_scores(jagged_Γ(Γ, ws), offsets, get_gap_scores(QT, offset_ranges; score_func=score_func), window)
+    Π = get_pair_scores(jagged_Γ(Γ, ws), offsets, get_gap_scores(QT, cumrange(ws); score_func=score_func), window)
     @info "size(Π)=" size(Π)
 
-    impossible = .!better_than_worst(Π, offset_ranges)
+    impossible = .!better_than_worst(Π, cumrange(w_offsets))
     any(impossible) && @info "There are some offsets that will never be the solution that can be removed."
 
-    sol, sol_scores = solve_convex(Π, offset_ranges)
+    sol, sol_scores = solve_convex(Π, cumrange(w_offsets))
     sol_offsets = [o[s] for (o,s) in zip(offsets, sol)]
     @info sol_offsets
 
