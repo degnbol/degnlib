@@ -35,6 +35,12 @@ function prod_score(X::AbstractArray, Y::AbstractArray)
     dropdims(sum(X .* Y; dims=dim); dims=dim)
 end
 
+function logo_height_score(X::AbstractArray, Y::AbstractArray)
+    dim=ndims(X)
+    dropdims(sum(get_logo_height(X) .* get_logo_height(Y)); dims=dim)
+end
+
+
 """
 Get two 3D arrays with all unique pairs of comparison between each position in query and target.
 - Q: dim 1 is position, dim 2 is letter
@@ -105,8 +111,13 @@ function get_pair_score(Γ_QT::Matrix, offset_Q::Int, offset_T::Int, gap_scores_
     in_Q = 1 .<= Q_ind .<= wQ
     in_T = 1 .<= T_ind .<= wT
     overlap_score = Γ_QT[CartesianIndex.(Q_ind, T_ind)[in_Q .& in_T]] |> sum
-    # add gap scoring
-    sum(gap_scores_Q[Q_ind[in_Q .& .!in_T]]) + sum(gap_scores_T[T_ind[in_T .& .!in_Q]]) + overlap_score
+    #gap_Q_score   = sum(gap_scores_Q[Q_ind[in_Q .& .!in_T]])
+    #gap_T_score   = sum(gap_scores_T[T_ind[in_T .& .!in_Q]])
+    #gap_score     = -2 * sum(.!in_Q .& .!in_T)
+    gap_score     = -2 * sum(.!in_Q .| .!in_T)
+    # sum all scores
+    # overlap_score + gap_Q_score + gap_T_score + gap_score
+    overlap_score + gap_score
 end
 
 """
@@ -259,7 +270,7 @@ end
 """
 Align all motifs to all others within a window of allowed positions.
 """
-function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_frac::Float64; score_func=ED)
+function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_frac::Float64; score_func=logo_height_score)
     # assume all column names are the same
     matrices = Array.(values(motifs))
     ws = size.(matrices, 1)
