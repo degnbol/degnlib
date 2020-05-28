@@ -11,8 +11,6 @@ using Distributions: entropy
 using Random: shuffle!
 using LinearAlgebra
 using Logging
-using BenchmarkTools
-#using DelimitedFiles
 using ..MotifUtil, ..BioUtil, ..ArrayUtil
 
 """
@@ -28,6 +26,14 @@ function ED(X::Array, Y::Array)
     .- .√dropdims(sum((X .- Y).^2; dims=dim); dims=dim)
 end
 
+"""
+Another idea for a scoring as alternative to ED.
+Rewards frequencies that are in agreement but is neutral for no agreement.
+"""
+function prod_score(X::Array, Y::Array)
+    dim=ndims(X)
+    dropdims(sum(X .* Y; dims=dim); dims=dim)
+end
 
 """
 Get two 3D arrays with all unique pairs of comparison between each position in query and target.
@@ -84,6 +90,12 @@ function get_pair_score(Γ_QT::Matrix, Q_offset::Int, T_offset::Int, window::Int
     valid = (1 .<= Q_ind .<= wQ) .& (1 .<= T_ind .<= wT)
     Γ_QT[CartesianIndex.(Q_ind, T_ind)[valid]] |> sum
 end
+
+"""
+Get a score for a specific pair each with a given offset. Positions in the window 
+"""
+function get_pair_score_bg(Γ_QT::Matrix, Q_offset::Int, T_offset::Int, window::Int; bg_freqs=)
+
 
 """
 - Q_offsets: vector or range of ints
@@ -230,8 +242,8 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
     @debug "Number of global scores to compare=" prod(BigInt.(w_offsets))
     
     QT = vcat(matrices...)
-    Γ = ED(QT2XY(QT, QT)...) |> center_medians
-    Π = get_pair_scores(jagged_Γ(Γ, ws), offsets, window)
+    Γ = ED(QT2XY(QT, QT)...) #|> center_medians
+    Π = get_pair_scores_bg(jagged_Γ(Γ, ws), offsets, window)
     @info "size(Π)=" size(Π)
 
     impossible = .!better_than_worst(Π, cumrange(w_offsets))
