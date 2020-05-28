@@ -37,7 +37,7 @@ end
 
 function logo_height_score(X::AbstractArray, Y::AbstractArray)
     dim=ndims(X)
-    dropdims(sum(get_logo_height(X) .* get_logo_height(Y)); dims=dim)
+    dropdims(sum(get_logo_height(X) .* get_logo_height(Y); dims=dim); dims=dim)
 end
 
 

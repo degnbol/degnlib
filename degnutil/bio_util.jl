@@ -22,7 +22,7 @@ get_IC(f::AbstractMatrix{Float64}) = get_IC.(eachrow(f))
 """
 Get the information content for a 3D array where the last dim is #letter.
 """
-get_IC(f::AbstractArray{Float64,3}) = [get_IC(f[i, j]) for i in 1:size(f,1), j in 1:size(f,2)]
+get_IC(f::AbstractArray{Float64,3}) = [get_IC(f[i, j, :]) for i in 1:size(f,1), j in 1:size(f,2)]
 
 """
 - n: number of samples.
