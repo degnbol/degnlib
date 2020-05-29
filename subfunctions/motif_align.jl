@@ -21,24 +21,21 @@ which means if 1d you get a scalar score, if 2d you get a vector of scores and i
 - Y: array of values, e.g. frequencies for each letter.
 - return: -euclidean distance
 """
-function ED(X::AbstractArray, Y::AbstractArray)
-    dim=ndims(X)
-    .- .√dropdims(sum((X .- Y).^2; dims=dim); dims=dim)
-end
-
+ED_score(X::AbstractArray, Y::AbstractArray) = - euclidean(X, Y)
+"""
+Scoring based on Kullback–Leibler divergence.
+Average of KLD(X || Y) and KLD(Y || X).
+"""
+KLD_score(X::AbstractArray, Y::AbstractArray) = (relative_entropy(X, Y) .+ relative_entropy(Y, X)) ./ 2
 """
 Another idea for a scoring as alternative to ED.
 Rewards frequencies that are in agreement but is neutral for no agreement.
 """
-function prod_score(X::AbstractArray, Y::AbstractArray)
-    dim=ndims(X)
-    dropdims(sum(X .* Y; dims=dim); dims=dim)
-end
-
-function logo_height_score(X::AbstractArray, Y::AbstractArray)
-    dim=ndims(X)
-    dropdims(sum(get_logo_height(X) .* get_logo_height(Y); dims=dim); dims=dim)
-end
+prod_score(X::AbstractArray, Y::AbstractArray) = sumdrop(X .* Y; dims=ndims(X))
+"""
+Product of logo heights.
+"""
+logo_height_score(X::AbstractArray, Y::AbstractArray) = sumdrop(get_logo_height(X) .* get_logo_height(Y); dims=ndims(X))
 
 
 """
@@ -111,13 +108,14 @@ function get_pair_score(Γ_QT::Matrix, offset_Q::Int, offset_T::Int, gap_scores_
     in_Q = 1 .<= Q_ind .<= wQ
     in_T = 1 .<= T_ind .<= wT
     overlap_score = Γ_QT[CartesianIndex.(Q_ind, T_ind)[in_Q .& in_T]] |> sum
-    #gap_Q_score   = sum(gap_scores_Q[Q_ind[in_Q .& .!in_T]])
-    #gap_T_score   = sum(gap_scores_T[T_ind[in_T .& .!in_Q]])
-    #gap_score     = -2 * sum(.!in_Q .& .!in_T)
+    gap_Q_score   = sum(gap_scores_Q[Q_ind[in_Q .& .!in_T]])  # = 0 for logo_height_score
+    gap_T_score   = sum(gap_scores_T[T_ind[in_T .& .!in_Q]])  # = 0 for logo_height_score
+    gap_gap_score = -2 * sum(.!in_Q .& .!in_T)
     gap_score     = -2 * sum(.!in_Q .| .!in_T)
     # sum all scores
-    # overlap_score + gap_Q_score + gap_T_score + gap_score
-    overlap_score + gap_score
+    overlap_score + gap_Q_score + gap_T_score + gap_gap_score
+    # overlap_score + gap_score
+    # overlap_score  # when using a positive scoring (prod or logo height) we don't need to punish gap since 0 will be a low score here.
 end
 
 """
