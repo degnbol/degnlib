@@ -8,10 +8,12 @@ It is not meant to be run on its own, but rather support other scripts.
 """
 module MotifUtil
 using DataStructures, DataFrames
+using Distributions: entropy
 import ..InputOutput
 using ..StringUtil
 
 export read_meme, write_meme
+export get_IC, get_logo_height
 
 
 """
@@ -158,6 +160,70 @@ get_n_samples(n_samples::OrderedDict, ::Any) = n_samples
 get_n_samples(n_samples::Vector, motifs::OrderedDict) = OrderedDict(zip(keys(motifs), n_samples))
 get_n_samples(n_samples::Int, motifs::OrderedDict) = OrderedDict((k, n_samples) for k in keys(motifs))
 get_n_samples(::Nothing, ::Any) = OrderedDict{String,Int}()
+
+
+
+
+"""
+Get the empirical position frequency matrix for sequences.
+- seqs: list of strings. Aligned sequences.
+- alphabet: e.g. "ACGU"
+"""
+get_PFM(seqs::Vector{String}, alphabet::String) = get_PFM(seqs, collect(alphabet))
+function get_PFM(seqs::Vector{String}, alphabet::Vector{Char})
+    # matrix for letters with seq position along dim=1, and each sequence found along dim=2. 
+    letters = hcat(collect.(seqs)...)
+    hcat((sum(letters .== l; dims=2) for l in alphabet)...)
+end
+"""
+Get empirical position probability matrix for sequences.
+"""
+function get_PPM(seqs, alphabet)
+    pfm = get_PFM(seqs, alphabet)
+    pfm ./ sum(pfm; dims=2)
+end
+
+
+"""
+Get information content, i.e. the total height of a bar in a logo plot.
+- f: frequency of each letter, e.g. 4 floats for RNA.
+"""
+get_IC(f::AbstractVector{Float64}) = log2(length(f)) - entropy(f, 2)
+"""
+Get information content for multiple positions.
+- f: position along dim 1, letter along dim 2.
+"""
+get_IC(f::AbstractMatrix{Float64}) = get_IC.(eachrow(f))
+"""
+Get the information content for a 3D array where the last dim is along alphabet.
+"""
+get_IC(f::AbstractArray{Float64,3}) = [get_IC(f[i, j, :]) for i in 1:size(f,1), j in 1:size(f,2)]
+
+"""
+- n: number of samples.
+"""
+get_IC(f::AbstractArray, n::Int) = get_IC(f) .- small_sample_correction(n, size(f)[end])
+
+
+
+get_IC(seqs::AbstractArray{String}, alphabet) = get_IC(get_PPM(seqs, alphabet))
+
+
+
+"""
+The approximation of the small-sample correction.
+- n: sample size
+- s: alphabet size
+"""
+small_sample_correction(n::Int, s::Int) = 1/log(2) * (s-1)/(2n)
+
+
+get_logo_height(f) = get_IC(f) .* f
+get_logo_height(f, n::Int) = get_IC(f, n) .* f
+
+
+
+
 
 
 

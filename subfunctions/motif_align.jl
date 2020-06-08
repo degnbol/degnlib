@@ -1,6 +1,5 @@
 #!/usr/bin/env julia
 isdefined(Main, :MotifUtil) || include("../degnutil/motif_util.jl")
-isdefined(Main, :BioUtil) || include("../degnutil/bio_util.jl")
 isdefined(Main, :ArrayUtil) || include("../degnutil/array_util.jl")
 
 
@@ -11,7 +10,7 @@ using Distributions: entropy
 using Random: shuffle!
 using LinearAlgebra
 using Logging
-using ..MotifUtil, ..BioUtil, ..ArrayUtil
+using ..MotifUtil, ..ArrayUtil
 
 """
 Euclidean distance score.
