@@ -206,7 +206,7 @@ get_IC(f::AbstractArray, n::Int) = get_IC(f) .- small_sample_correction(n, size(
 
 
 
-get_IC(seqs::AbstractArray{String}, alphabet) = get_IC(get_PPM(seqs, alphabet))
+get_IC(seqs::Vector{String}, alphabet) = get_IC(get_PPM(seqs, alphabet))
 
 
 

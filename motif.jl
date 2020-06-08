@@ -4,7 +4,7 @@ include("subfunctions/motif_echo.jl")
 include("degnutil/CLI.jl")
 
 using Fire
-using ..CLI
+using .CLI
 
 "Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom."
 @main function align(io=nothing, o=nothing; length::Int=nothing, min_overlap::Int=3, min_frac::Float64=.5)
