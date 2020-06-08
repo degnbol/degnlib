@@ -21,19 +21,22 @@ which means if 1d you get a scalar score, if 2d you get a vector of scores and i
 - Y: array of values, e.g. frequencies for each letter.
 - return: -euclidean distance
 """
-function ED(X::Array, Y::Array)
-    dim=ndims(X)
-    .- .√dropdims(sum((X .- Y).^2; dims=dim); dims=dim)
-end
-
+ED_score(X::AbstractArray, Y::AbstractArray) = - euclidean(X, Y)
+"""
+Scoring based on Kullback–Leibler divergence.
+Average of KLD(X || Y) and KLD(Y || X).
+"""
+KLD_score(X::AbstractArray, Y::AbstractArray) = (relative_entropy(X, Y) .+ relative_entropy(Y, X)) ./ 2
 """
 Another idea for a scoring as alternative to ED.
 Rewards frequencies that are in agreement but is neutral for no agreement.
 """
-function prod_score(X::Array, Y::Array)
-    dim=ndims(X)
-    dropdims(sum(X .* Y; dims=dim); dims=dim)
-end
+prod_score(X::AbstractArray, Y::AbstractArray) = sumdrop(X .* Y; dims=ndims(X))
+"""
+Product of logo heights.
+"""
+logo_height_score(X::AbstractArray, Y::AbstractArray) = sumdrop(get_logo_height(X) .* get_logo_height(Y); dims=ndims(X))
+
 
 """
 Get two 3D arrays with all unique pairs of comparison between each position in query and target.
@@ -78,46 +81,79 @@ unjag(array::Matrix) = hcat((vcat(array[:,j] ...) for j in 1:size(array,2))...)
 """
 Get score for a specific pair each with a given offset.
 - Γ_QT: score matrix with each position in a query along dim 1, and each position in a target along dim 2.
-- Q_offset: How much query is shifted relative to the window.
-- T_offset: How much target is shifted relative to the window.
+- offset_Q: How much query is shifted relative to the window.
+- offset_T: How much target is shifted relative to the window.
 """
-function get_pair_score(Γ_QT::Matrix, Q_offset::Int, T_offset::Int, window::Int)
+function get_pair_score(Γ_QT::Matrix, offset_Q::Int, offset_T::Int, window::Int)
     wQ, wT = size(Γ_QT)
     # indices within Q and T that fits inside the window
-    Q_ind = (1:window) .- Q_offset
-    T_ind = (1:window) .- T_offset
+    Q_ind = (1:window) .- offset_Q
+    T_ind = (1:window) .- offset_T
     # only use indices inside the query and target
     valid = (1 .<= Q_ind .<= wQ) .& (1 .<= T_ind .<= wT)
     Γ_QT[CartesianIndex.(Q_ind, T_ind)[valid]] |> sum
 end
-
 """
-Get a score for a specific pair each with a given offset. Positions in the window 
+Get a score for a specific pair each with a given offset. 
+All positions in the window is scored, not just the positions where query and target overlaps.
+- gap_scores_Q: same length as dim 1 in Γ_QT. Score between each position in query and a gap.
+- gap_scores_T: same length as dim 2 in Γ_QT. Score between each position in target and a gap.
 """
-function get_pair_score_bg(Γ_QT::Matrix, Q_offset::Int, T_offset::Int, window::Int; bg_freqs=)
-
-
-"""
-- Q_offsets: vector or range of ints
-- T_offsets: vector or range of ints
-"""
-function get_pair_scores(Γ_QT::Matrix, Q_offsets, T_offsets, window::Int)
-    get_pair_score.(Ref(Γ_QT), reshape(Q_offsets, :, 1), reshape(T_offsets, 1, :), window)
+function get_pair_score(Γ_QT::Matrix, offset_Q::Int, offset_T::Int, gap_scores_Q::Vector, gap_scores_T::Vector, window::Int)
+    wQ, wT = size(Γ_QT)
+    # indices within Q and T that fits inside the window
+    Q_ind = (1:window) .- offset_Q
+    T_ind = (1:window) .- offset_T
+    # indices inside the query and target
+    in_Q = 1 .<= Q_ind .<= wQ
+    in_T = 1 .<= T_ind .<= wT
+    overlap_score = Γ_QT[CartesianIndex.(Q_ind, T_ind)[in_Q .& in_T]] |> sum
+    gap_Q_score   = sum(gap_scores_Q[Q_ind[in_Q .& .!in_T]])  # = 0 for logo_height_score
+    gap_T_score   = sum(gap_scores_T[T_ind[in_T .& .!in_Q]])  # = 0 for logo_height_score
+    gap_gap_score = -2 * sum(.!in_Q .& .!in_T)
+    gap_score     = -2 * sum(.!in_Q .| .!in_T)
+    # sum all scores
+    overlap_score + gap_Q_score + gap_T_score + gap_gap_score
+    # overlap_score + gap_score
+    # overlap_score  # when using a positive scoring (prod or logo height) we don't need to punish gap since 0 will be a low score here.
 end
+
+"""
+- offsets_Q: vector or range of ints
+- offsets_T: vector or range of ints
+"""
+function get_pair_scores(Γ_QT::Matrix, offsets_Q, offsets_T, window::Int)
+    [get_pair_score(Γ_QT, oq, ot, window) for oq in offsets_Q, ot in offsets_T]
+end
+function get_pair_scores(Γ_QT::Matrix, offsets_Q, offsets_T, gap_scores_Q, gap_scores_T, window::Int)
+    [get_pair_score(Γ_QT, oq, ot, gap_scores_Q, gap_scores_T, window) for oq in offsets_Q, ot in offsets_T]
+end
+
 function get_pair_scores(Γ_jag::Matrix{Matrix{Float64}}, offsets::Vector, window::Int)
-    unjag(get_pair_scores.(Γ_jag, reshape(offsets, :, 1), reshape(offsets, 1, :), window))
+    [get_pair_scores(Γ_jag[q,t], offsets[q], offsets[t], window) for q in 1:size(Γ_jag,1), t in 1:size(Γ_jag,2)] |> unjag
+end
+function get_pair_scores(Γ_jag::Matrix{Matrix{Float64}}, offsets::Vector, gap_scores::Vector, window::Int)
+    [get_pair_scores(Γ_jag[q,t], offsets[q], offsets[t], gap_scores[q], gap_scores[t], window) for q in 1:size(Γ_jag,1), t in 1:size(Γ_jag,2)] |> unjag
 end
 
+"""
+- QT: matrix with dim #motifs × #letters
+- bg_freqs: gap is treated as a position with background frequency of each letter.
+"""
+function get_gap_scores(QT::Matrix, offset_ranges, bg_freqs::Vector=ones(size(QT,2))/size(QT,2); score_func=ED)
+    scores::Vector = score_func(QT, bg_freqs')
+    [scores[r] for r in offset_ranges]
+end
 
 """
 Get overall score where each motif has a specific offset.
 - Γ: matrix with indexing [query, target][query position, target position]
-- Q_offsets: 2D column vector
-- T_offsets: 2D row vector
+- offsets_Q: 2D column vector
+- offsets_T: 2D row vector
 - window: integer window length.
 """
-function get_score(Γ_jag::Matrix{Matrix{Float64}}, Q_offsets::Matrix{Int}, T_offsets::Matrix{Int}, window::Int)
-    sum(get_pair_score.(Γ_jag, Q_offsets, T_offsets, window))
+function get_score(Γ_jag::Matrix{Matrix{Float64}}, offsets_Q::Matrix{Int}, offsets_T::Matrix{Int}, window::Int)
+    sum(get_pair_score.(Γ_jag, offsets_Q, offsets_T, window))
 end
 """
 A hopefully more efficient method to get a global score.
@@ -232,7 +268,7 @@ end
 """
 Align all motifs to all others within a window of allowed positions.
 """
-function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_frac::Float64)
+function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_frac::Float64; score_func=logo_height_score)
     # assume all column names are the same
     matrices = Array.(values(motifs))
     ws = size.(matrices, 1)
@@ -242,8 +278,8 @@ function align_motifs(motifs::OrderedDict, window::Int, min_overlap::Int, min_fr
     @debug "Number of global scores to compare=" prod(BigInt.(w_offsets))
     
     QT = vcat(matrices...)
-    Γ = ED(QT2XY(QT, QT)...) #|> center_medians
-    Π = get_pair_scores_bg(jagged_Γ(Γ, ws), offsets, window)
+    Γ = score_func(QT2XY(QT, QT)...) #|> center_medians
+    Π = get_pair_scores(jagged_Γ(Γ, ws), offsets, get_gap_scores(QT, cumrange(ws); score_func=score_func), window)
     @info "size(Π)=" size(Π)
 
     impossible = .!better_than_worst(Π, cumrange(w_offsets))
