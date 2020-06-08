@@ -18,8 +18,8 @@ def get_parser():
                              "It can also be a character first present at the end of the header lines, "
                              "e.g. '' to mean an empty line is present after the header lines. "
                              "Can also be an integer to indicate number of header lines.")
-    parser.add_argument("-t", "--to", help="Grep from match until this text (e.g. '' for grepping until empty line). "
-                                           "Inclusive.")
+    parser.add_argument("-t", "--to", help="Grep from match until this text (e.g. '' for grepping until empty line).")
+    parser.add_argument("-e", "--exclusive", action="store_true", help="Exclude -t/--to lines from being shown.")
     return parser
 
 
@@ -76,9 +76,12 @@ def main(args):
             # printing lines between args.pattern and args.to matches.
             for line in infile:
                 if not printing: printing = has_match(args.pattern, line)
-                if printing:  # cannot be replaced with 'else' statement.
-                    outfile.write(line)
-                    printing = not has_match(args.to, line)           
+                if printing:  # We are at or after a args.pattern match. cannot be replaced with 'else' statement.
+                    # look for args.to. If it is at the same line as args.pattern then we keep printing.
+                    printing = not has_match(args.to, line) or has_match(args.pattern, line)
+                    # if we found args.to we only print on inclusive setting.
+                    if printing or not args.exclusive: outfile.write(line)
+                               
         
 
 if __name__ == '__main__':
