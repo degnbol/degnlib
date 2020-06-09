@@ -16,7 +16,7 @@ def get_parser():
     argue.inoutfile(parser)
     argue.delimiter(parser)
     parser.add_argument("-m", "--motif", required=True, 
-                        help="Motif file with PFM(s) (Position Frequency Matrix), e.g. simply a whitespace delimited matrix of numbers."
+                        help="Motif file with PFM(s) (Position Frequency Matrix), e.g. simply a whitespace delimited matrix of numbers. "
                              "Optionally provide name for each motif to match against sequence IDs. "
                              "File format: alignment position along rows, alphabet along columns. "
                              "Scanning for numbers to make the PFM(s), closest text row before each PFM belongs to the PFM (unless it is alphabet). "
