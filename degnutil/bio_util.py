@@ -136,6 +136,10 @@ def write(seq, description, handle):
     handle.write(">{}\n{}\n".format(description, seq))
 
 
+def write_record(record, handle):
+    write(str(record.seq), record.description, handle)
+
+
 def read_pdb(filename):
     return PDBParser().get_structure(Path(filename).stem, filename)
 
