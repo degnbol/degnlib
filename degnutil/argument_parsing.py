@@ -185,6 +185,9 @@ def inoutfile(parser, help="An input file and an output file."):
     parser.add_argument('inoutfile', nargs='*', default=[sys.stdin, sys.stdout], help=help)
 
 def parse_inoutfile(args):
+    """
+    BUG: It seems if the second arg is a symlink somehow we end up overwriting the first arg.
+    """
     if len(args.inoutfile) > 2:
         raise argparse.ArgumentTypeError("Expected 2 or less in and out files.")
     if len(args.inoutfile) == 1:
