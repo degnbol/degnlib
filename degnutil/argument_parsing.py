@@ -116,9 +116,8 @@ def has_argument(parser, dest):
     return dest in [arg.dest for arg in parser._positionals._actions]
 
 
-def delimiter(parser):
-    parser.add_argument("-d", "--sep", default=None, dest="delimiter",
-                        help="Delimiter character to separate values in file. Default=whitespace.")
+def delimiter(parser, help="Delimiter character to separate values in file. Default=whitespace."):
+    parser.add_argument("-d", "--sep", default=None, dest="delimiter", help=help)
 
 
 def parse_delimiter(args):
