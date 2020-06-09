@@ -44,7 +44,7 @@ def get_parser():
     
 
 def parse_args(args):
-    argue.parse_inoutfile(args)
+    args = argue.parse_inoutfile(args)
     
     if len(args.range) == 1:
         if os.path.isfile(args.range[0]): return args
