@@ -11,14 +11,25 @@ This script is for path functions, it should act as an extension of the pathlib 
 
 def exists(path):
     """
-    Long names can cause OSError, 
+    Long names can cause OSError, and None can cause TypeError, 
     so if "path" might not even be remotely like a path this can be useful to ignore.
     :param path: 
     :return: 
     """
     try: return Path(path).exists()
-    except OSError: return False
+    except (OSError, TypeError): return False
 
+
+def isfile(path):
+    """
+    Long names can cause OSError, and None can cause TypeError, 
+    so if "path" might not even be remotely like a path this can be useful to ignore.
+    :param path: 
+    :return: 
+    """
+    try: return Path(path).is_file()
+    except (OSError, TypeError): return False
+    
 
 def any_exists(paths):
     """
