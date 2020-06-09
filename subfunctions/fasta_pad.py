@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 import argparse
-import os
 from Bio import SeqIO
 from Bio.File import as_handle
 from degnutil import argument_parsing as argue, bio_util as bio, read_write as rw, string_util as st
+from degnutil.path_util import isfile
 
 
 def get_parser():
@@ -23,14 +23,15 @@ def get_parser():
 
 def parse_args(args):
 
-    if os.path.isfile(args.left):
-        args.left = rw.read_vector(args.left, args.delimiter, args.header)
-    else:
-        args.left = st.parse_number(args.left)
-        if isinstance(args.left, int): args.left *= args.gap
-    
-    if args.right is not True:
-        if os.path.isfile(args.right):
+    if args.left is not None:
+        if isfile(args.left):
+            args.left = rw.read_vector(args.left, args.delimiter, args.header)
+        else:
+            args.left = st.parse_number(args.left)
+            if isinstance(args.left, int): args.left *= args.gap
+        
+    if args.right not in [None, True]:
+        if isfile(args.right):
             args.right = rw.read_vector(args.right, args.delimiter, args.header)
         else:
             args.right = st.parse_number(args.right)
