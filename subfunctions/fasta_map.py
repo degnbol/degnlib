@@ -14,7 +14,8 @@ def get_parser():
     parser.add_argument("-1", "--old", default=0,
                         help="Name of old description field. Default is first word of sequence description and first column in table.")
     parser.add_argument("-2", "--new", default=1,
-                        help="Name or column index for new description field. Default is second column in table.")
+                        help="Name or column index for new description field. Default is second column in table. "
+                             "If table has no header, the entire seq description is replaced.")
     argue.delimiter(parser)
     argue.fieldsep(parser)
     argue.kvsep(parser)
@@ -53,10 +54,12 @@ def main(args):
         if args.case_insensitive: oldvalue = oldvalue.upper()
         try: newvalue = old2new[oldvalue]
         except KeyError:
-            bio.write(str(record.seq), record.description, outfile)
+            bio.write_record(record, outfile)
             return False
-        record.description += "{}{}{}{}".format(args.fieldsep, new, args.kvsep, newvalue)
-        bio.write(str(record.seq), record.description, outfile)
+        # if new is int it means the table did not have a header. In that case we fail and replace the description with the new name.
+        try: record.description += "{}{:s}{}{}".format(args.fieldsep, new, args.kvsep, newvalue)
+        except ValueError: record.description = newvalue
+        bio.write_record(record, outfile)
         return True
 
     n_missed = 0
