@@ -1,162 +1,91 @@
 #!/usr/bin/env python3
 import argparse
 import os
-import re
 from Bio import SeqIO
 from Bio.File import as_handle
-from degnutil import argument_parsing as argue, bio_util as bio
-from degnutil.bio_util import get_annotation
-from degnutil.string_util import subslice
-from degnutil.input_output import log
-from degnutil.read_write import read_ranges, read_ranges_force
-from copy import deepcopy
+from degnutil import argument_parsing as argue, bio_util as bio, read_write as rw, string_util as st
 
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="Return ranges from each sequence.")
+    parser = argparse.ArgumentParser(description="Pad something to one or both ends of sequences.")
     argue.inoutfile(parser)
-    argue.fieldsep(parser)
-    argue.kvsep(parser)
     argue.delimiter(parser)
-    parser.add_argument("-H", "--header", action="store_true", help="Set flag if a given -r/--range table has header.")
-    parser.add_argument("-r", "--range", nargs="+",
-                              help="A range given as a start and end number, "
-                                   "separated by any non-number character(s) (e.g. ... or - or a space). "
-                                   "Can also be a single position. "
-                                   "A filename can also be used, with sequence IDs and ranges (e.g. tab-separated ID, then range or single position).")
-    parser.add_argument("-0", "--origin", default="origin",
-                        help="Index of the first position in sequences or name of the description field with the info. "
-                             'By default look for description field with name "origin", otherwise fallback to using 1.')
-    parser.add_argument("-a", "--pad", default=0, type=int, help="Add extra positions at both ends of the range. Can be negative. Default=0.")
-    parser.add_argument("-D", "--description", action="store_true", help="Write the range to the end of sequence IDs (format: ID 123-456).")
-    parser.add_argument("-p", "--per-range", action="store_true", 
-                        help="Write sequence for each range provided in range file. "
-                             "Default is per sequence in the input fasta file. "
-                             "Ignored if range file is not provided.")
-    parser.add_argument("-f", "--force", action="store_true", 
-                        help="By default an error is raised when using range match from file and mapping is missing or range in table is missing. "
-                             "Set flag to ignore and skip sequences with missing range (or write empty sequences, see -k/--keep).")
-    parser.add_argument("-k", "--keep", action="store_true", help="Set flag to keep sequences with missing ranges resulting in empty sequences.")
-    parser.add_argument("-i", "--id", default="id", help='Identifier or annotation from records to match between record and table entries. Default=id.')
-    argue.quiet(parser)
+    parser.add_argument("-H", "--header", action="store_true", help="Set flag if a given -l/--left or -r/--right table has header.")
+    parser.add_argument("-l", "--left",
+            help="Characters to pad at the start of sequences or interger to indicate repeated padding of character given by -g/--gap. Can also be given as table.")
+    parser.add_argument("-r", "--right", nargs="?", const=True,
+            help="Characters to pad at the end of sequences or interger to indicate repeated padding of character given by -g/--gap. Can also be given as table. \
+                    If arg is given without a value, the sequences are padded to match in length.")
+    parser.add_argument("-g", "--gap", default="-", help="String to pad multiple times if -r/--left or -r/--right is given as integers.")
     
     return parser
     
 
 def parse_args(args):
-    argue.parse_inoutfile(args)
-    
-    if len(args.range) == 1:
-        if os.path.isfile(args.range[0]): return args
-        args.range = re.findall("[0-9]+", args.range[0])
-        if len(args.range) == 1:
-            try: args.range = int(args.range[0])
-            except ValueError: raise FileNotFoundError()
-            else:
-                # make it a range from the given position to the same position
-                args.range = [args.range, args.range]
-                return args
-        elif len(args.range) != 2:
-            raise FileNotFoundError()
-        
-    # make sure optionals is after positionals
-    elif os.path.isfile(args.range[-1]):
-        raise argparse.ArgumentTypeError("Looks like optionals have been placed before positionals?")
-    
-    if len(args.range) == 2:
-        args.range = [int(args.range[0]), int(args.range[1])]
-    elif len(args.range) > 2:
-        raise argparse.ArgumentTypeError("Range with more than two values not implemented.")
-    return args
 
+    if os.path.isfile(args.left):
+        args.left = rw.read_vector(args.left, args.delimiter, args.header)
+    else:
+        args.left = st.parse_number(args.left)
+        if isinstance(args.left, int): args.left *= args.gap
+    
+    if args.right is not True:
+        if os.path.isfile(args.right):
+            args.right = rw.read_vector(args.right, args.delimiter, args.header)
+        else:
+            args.right = st.parse_number(args.right)
+            if isinstance(args.right, int): args.right *= args.gap
 
-def _not_found_warning(notfound):
-    log.warning("Records not found:\n" + "\n".join(notfound))
+    return argue.parse_inoutfile(args)
 
 
 def main(args):
     args = parse_args(args)
     
-    records = list(bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep))
+    records = list(SeqIO.parse(args.infile, "fasta"))
 
-    # are we using a file of ranges or a single overall range?
-    if len(args.range) == 2:
+    # first offset the beginning of sequences.
+    if isinstance(args.left, str):
         for record in records:
-            try: origin = int(args.origin)
-            except ValueError: origin = record.annotations[args.origin]
-            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], origin, args.pad)
-    else:
-        # args.range[0] == filename of range file
-        read_ranges_func = read_ranges_force if args.force else read_ranges
-        ranges = read_ranges_func(args.range[0], args.delimiter, args.header)
-        
-        if args.per_range:
-            # select records based on ids for each range selection
-            _n = len(records)
-            records = dict(zip([get_annotation(record, args.id) for record in records], records))
-            if len(records) < _n:
-                if args.force: log.error("Record IDs are not unique, number of potential records to match reduced.")
-                else: raise ValueError("Records has to have unique identifiers to use -p/--per-range.")
-                
-            try: records = [deepcopy(records[range_map[0]]) for range_map in ranges]
-            except KeyError:
-                if not args.force: raise
-                _not_found_warning(range_map[0] for range_map in ranges if range_map[0] not in records)
-                if args.keep:
-                    records = [deepcopy(records.get(range_map[0], None)) for range_map in ranges]
-                else:
-                    # reduce collections so they match
-                    ranges = [range_map for range_map in ranges if range_map[0] in records]
-                    records = [deepcopy(records[range_map[0]]) for range_map in ranges]
-        else:
-            # convert ranges to lookup without duplicates, assume there are non
-            ranges = dict(ranges)
-            # select ranges based on ids for each record
-            record_ids = [get_annotation(record, args.id) for record in records]
-            try: ranges = [(i, ranges[i]) for i in record_ids]
-            except KeyError:
-                if not args.force: raise
-                _not_found_warning(i for i in record_ids if i not in ranges)
-                if args.keep:
-                    ranges = [(i, ranges.get(i, None)) for i in record_ids]
-                else:
-                    # reduce collections so they match
-                    record_ids, records = zip(*((i, rec) for i, rec in zip(record_ids, records) if i in ranges))
-                    ranges = [(i, ranges[i]) for i in record_ids]
-        
-        assert len(records) == len(ranges)
-        for record, (range_id, _range) in zip(records, ranges):
-            if record is None or _range is None: continue
-            assert get_annotation(record, args.id) == range_id
-            try: origin = int(args.origin)
-            except ValueError: origin = record.annotations[args.origin]
-            record.annotations["slice"] = subslice(record.seq, *_range, origin, args.pad)
-
-    # change sequences
-    for record in records:
-        if record is not None:
-            if "slice" in record.annotations:
-                record.seq = record.seq[record.annotations["slice"]]
-            else:
-                record.seq = record.seq[0:0]
-
-    if args.description:
-        for record in records:
-            if record is not None:
-                if "slice" in record.annotations:
-                    try: origin = int(args.origin)
-                    except ValueError: origin = record.annotations[args.origin]
-                    start = record.annotations["slice"].start + origin
-                    end   = record.annotations["slice"].stop  + origin - 1
-                    record.description += args.fieldsep + "%d-%d" % (start, end)
+            record.seq = args.left + record.seq
     
-    with as_handle(args.outfile) as outfile:
+    elif isinstance(args.left, dict):
         for record in records:
-            if record is not None:
-                bio.write(record.seq, record.description, outfile)
-            elif args.keep:
-                outfile.write(">\n")  # empty record
-           
+            left = args.left[record.description]
+            try: record.seq = left + record.seq
+            except TypeError: record.seq = left * args.gap + record.seq
+
+    elif isinstance(args.left, list):
+        for record, left in zip(records, args.left):
+            try: record.seq = left + record.seq
+            except TypeError: record.seq = left * args.gap + record.seq
+
+    # pad at the end of sequences
+    if isinstance(args.right, str):
+        for record in records:
+            record.seq += args.right
+
+    elif isinstance(args.right, dict):
+        for record in records:
+            right = args.right[record.description]
+            try: record.seq += right
+            except TypeError: record += right * args.gap
+
+    elif isinstance(args.right, list):
+        for record, right in zip(records, args.right):
+            try: record.seq += right
+            except TypeError: record += right * args.gap
+
+    elif args.right is True:
+        # pad to get the same length
+        length = max(len(r.seq) for r in records)
+        for record in records:
+            record.seq += (length - len(record.seq)) * args.gap
+    
+    with as_handle(args.outfile, "w") as outfile:
+        for record in records:
+           bio.write(record.seq, record.description, outfile) 
+ 
 
 if __name__ == '__main__':
     main(get_parser().parse_args())
