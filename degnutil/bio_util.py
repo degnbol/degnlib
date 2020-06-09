@@ -125,6 +125,16 @@ def insertion_index(consensus):
 ### IO ###
 
 
+def read(handle):
+    """
+    Read sequences and full sequence names as two lists
+    :param handle: filename or stream
+    :return: [seq,...], [description,...]
+    """
+    from Bio.SeqIO import parse
+    return zip(*((r.seq, r.description) for r in parse(handle, "fasta")))
+
+
 def write(seq, description, handle):
     """
     Write a fasta format entry.
@@ -206,16 +216,16 @@ def read_selex(handleish):
     return seqs, names
             
 
-def yield_parsed_records(seqs, fieldsep=" ", kvsep="="):
+def yield_parsed_records(record, fieldsep=" ", kvsep="="):
     """
     Parse fields in seq description to their annotations dict.
-    :param seqs: SeqRecord or [SeqRecord, ...]
+    :param record: SeqRecord or [SeqRecord, ...]
     :param fieldsep: 
     :param kvsep: 
     :return: modified seq(s)
     """
-    if isinstance(seqs, SeqRecord): seqs = [seqs]
-    for seq in seqs:
+    if isinstance(record, SeqRecord): record = [record]
+    for seq in record:
         for field in seq.description.split(fieldsep):
             kv = field.split(kvsep)
             if len(kv) == 2:
@@ -223,20 +233,20 @@ def yield_parsed_records(seqs, fieldsep=" ", kvsep="="):
         yield seq
         
 
-def yield_deparsed_seqs(seqs, fieldsep=" ", kvsep="="):
+def yield_deparsed_seqs(record, fieldsep=" ", kvsep="="):
     """
     Join annotation dicts into strings and put the ID first.
-    :param seqs: 
+    :param record: 
     :param fieldsep: 
     :param kvsep: 
     :return: 
     """
-    if isinstance(seqs, SeqRecord): seqs = [seqs]
-    for seq in seqs:
+    if isinstance(record, SeqRecord): record = [record]
+    for seq in record:
         seq.description = seq.id
         annotation_string = fieldsep.join("{}{}{}".format(k,kvsep,v) for k,v in seq.annotations.items())
         if annotation_string != "": seq.description += fieldsep + annotation_string
         yield seq
         
-        
+
         
