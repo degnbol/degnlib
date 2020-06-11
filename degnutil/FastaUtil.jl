@@ -1,5 +1,5 @@
 #!/usr/bin/env julia
-isdefined(Main, :InputOutput) || include("../degnutil/input_output.jl")
+isdefined(Main, :InputOutput) || include("InputOutput.jl")
 
 module FastaUtil
 using FASTX

@@ -1,21 +1,52 @@
 #!/usr/bin/env julia
-isdefined(Main, :InputOutput) || include("../degnutil/input_output.jl")
-isdefined(Main, :FastaUtil) || include("../degnutil/fasta_util.jl")
-isdefined(Main, :MotifUtil) || include("../degnutil/motif_util.jl")
+isdefined(Main, :CLI) || include("../degnutil/CLI.jl")
+isdefined(Main, :InputOutput) || include("../degnutil/InputOutput.jl")
+isdefined(Main, :ReadWrite) || include("../degnutil/ReadWrite.jl")
+isdefined(Main, :FastaUtil) || include("../degnutil/FastaUtil.jl")
+isdefined(Main, :MotifUtil) || include("../degnutil/MotifUtil.jl")
 
-module FastaIC
-using ..InputOutput, ..FastaUtil, ..MotifUtil
+"""
+Get information content for groups of sequences. Currently grouped by identical seq id.
+Output format is two tab separated columns: seq id, then IC values for each position, delimited by spaces. 
+- group: false to measure IC among all sequences. true to group by sequence ids. Provide filename with id groups on each line to measure IC for custom groups.
+"""
 
-function main(i, o; alphabet)
-    seqs, ids = read_fasta(i)
+using .CLI, .InputOutput, .ReadWrite, .FastaUtil, .MotifUtil
 
-    writer = InputOutput.open(o, "w") 
-    for id in unique(ids)
-        ICs = get_IC(String.(seqs[ids .== id]), alphabet)
-        write(writer, id * "\t" * join(ICs, " ") * "\n")
+"""
+- group: whether to measure IC grouped by seq ids. Default is measuring across all seqs. 
+"""
+function write_IC(writer, seqs::Vector, ids::Vector, alphabet::String, group::Bool)
+    if group
+        for id in unique(ids)
+            ICs = get_IC(String.(seqs[ids .== id]), alphabet)
+            write(writer, id * "\t" * join(ICs, " ") * "\n")
+        end
+    else
+        ICs = get_IC(String.(seqs), alphabet)
+        write(writer, join(ICs, "\n") * "\n")
     end
-    close(writer)
 end
 
-end;
+"""
+- group: vector where each element is a group of seq ids.
+"""
+function write_IC(writer, seqs::Vector, ids::Vector, alphabet::String, groups::Vector)
+    for group in groups
+        g_seqs = vcat((seqs[ids .== id] for id in group)...)
+        ICs = get_IC(String.(g_seqs), alphabet)
+        write(writer, join(g, " ") * "\t" * join(ICs, " ") * "\n")
+    end
+end
+
+
+function main(io, o; alphabet::String, group, delimiter=isspace, header::Bool=false)
+    i, o = inout(io, o)
+    seqs, ids = read_fasta(i)
+    group isa Bool || (group = read_delimited(group, delimiter, header))
+    
+    writer = InputOutput.open(o, "w")
+    write_IC(writer, seqs, ids, alphabet, group)
+    close(writer)
+end
 

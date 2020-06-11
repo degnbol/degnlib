@@ -1,26 +1,43 @@
 #!/usr/bin/env julia
-include("subfunctions/fasta_IC.jl")
-include("degnutil/CLI.jl")
+include("degnutil/ArgParseUtil.jl")
 
-using Fire
-using .CLI
-using .FastaIC
+using ArgParse
+using .ArgParseUtil
 
-"""
-Get information content for groups of sequences. Currently grouped by identical seq id.
-Output format is two tab separated columns: seq id, then IC values for each position, delimited by spaces. 
-"""
-@main function IC(io=nothing, o=nothing; alphabet="ACGU")
-    i, o = inout(io, o)
-    FastaIC.main(i, o; alphabet=alphabet)
+function argument_settings()
+    settings = ArgParseSettings()
+
+    @add_arg_table! settings begin
+        "IC"
+            help = "Get information content for sequences. Can be found ungrouped, grouped by sequence ids, or with a custom grouping."
+            action = :command
+    end
+    
+    @add_arg_table! settings["IC"] begin
+        "io"
+            default = nothing
+        "o"
+            default = nothing
+        "-a", "--alphabet"
+            default = "ACGU"
+        "-g", "--group"
+            nargs = '?'
+            constant = true
+            default = false
+        "-d", "--delimiter"
+            default = isspace
+        "-H", "--header"
+            nargs = 0
+    end
+
+    settings
 end
 
 
-""
-@main function echo(io=nothing, o=nothing)
-    i, o = inout(io, o)
-    error("Not implemented")
-end
-
-
+command, (positionals, optionals) = parse_arguments(argument_settings())
+@info("Command: $command")
+@info("Positionals: $positionals")
+@info("Optionals: $optionals")
+include("subfunctions/fasta_" * replace(command, '-'=>'_') * ".jl")  # filenames use '_' instead of '-'
+main(positionals...; optionals...)  # main must be defined in the included file.
 

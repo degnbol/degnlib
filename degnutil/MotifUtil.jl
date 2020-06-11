@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
-isdefined(Main, :InputOutput) || include("input_output.jl")
-isdefined(Main, :StringUtil) || include("string_util.jl")
+isdefined(Main, :InputOutput) || include("InputOutput.jl")
+isdefined(Main, :StringUtil) || include("StringUtil.jl")
 
 """
 This module is for motif related functions. 
