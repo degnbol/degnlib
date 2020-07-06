@@ -85,7 +85,7 @@ def main(args):
     
     with as_handle(args.outfile, "w") as outfile:
         for record in records:
-           bio.write(record.seq, record.description, outfile) 
+            bio.write(record.seq, record.description, outfile) 
  
 
 if __name__ == '__main__':
