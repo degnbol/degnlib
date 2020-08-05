@@ -52,7 +52,7 @@ def get_PWM(motif, bg_freq=None):
     motif is assumed to be PFM if it contains int, and PPM if it contains floats.
     :param motif: PFM or empirical PPM
     :param bg_freq: background frequencies
-    :return: PWM
+    :return: PWM, which is log2(prob of letter at location / background prob of letter)
     """
     try: is_empPPM = motif.dtype == float
     except AttributeError:

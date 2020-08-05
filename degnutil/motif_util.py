@@ -194,9 +194,10 @@ def PFM2PPM(PFM, bg_freq=None, alpha=0.0001):
 def PPM2PWM(PPM, bg_freq=None):
     """
     Calculate Position Weight Matrix from Position Probability Matrix.
+    http://dx.doi.org/10.6064/2012/917540
     :param PPM: numpy or pandas array or list. Position Probability Matrix.
     :param bg_freq: numpy 1d array or dict. background frequencies. Default is equal frequencies.
-    :return: Position Weight Matrix.
+    :return: Position Weight Matrix, which is the log2(prob of letter at location / background prob of letter).
     """
     if bg_freq is None: bg_freq = np.repeat(1/PPM.shape[1], PPM.shape[1])
     elif type(bg_freq) is list: bg_freq = np.asarray(bg_freq)
