@@ -8,7 +8,7 @@ from degnutil import argument_parsing as argue, bio_util as bio, read_write as r
 
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="Randomize codes (characters). Can also be used to replace specific codes with others like a search and replace.")
+    parser = argparse.ArgumentParser(description="Replace codes (characters). Default is random replacement from the alphabet found in the file.")
     argue.inoutfile(parser)
     parser.add_argument("-r", "--replace", help="Only replace these codes (characters).")
     parser.add_argument("-a", "--alphabet", help="Sample from this alphabet. Default is from the codes found in the infile (only letters, not gap characters).")
@@ -63,7 +63,7 @@ def main(args):
         args.alphabet = np.unique(codes)
 
     if args.frequencies is None:
-        args.frequencies = [1./len(args.alphabet) for _ in args.alphabet]
+        pass # nothing has to be done since None works as equal frequencies in the np.random.choice function used.
     elif len(args.frequencies) == 0:
         if codes is None: codes = get_codes(records)
         args.frequencies = [np.mean(codes == c) for c in args.alphabet]
