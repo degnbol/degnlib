@@ -62,10 +62,12 @@ def main(args):
         codes = get_codes(records)
         args.alphabet = np.unique(codes)
 
-    if len(args.frequencies) == 0:
+    if args.frequencies is None:
+        args.frequencies = [1./len(args.alphabet) for _ in args.alphabet]
+    elif len(args.frequencies) == 0:
         if codes is None: codes = get_codes(records)
         args.frequencies = [np.mean(codes == c) for c in args.alphabet]
-    elif args.frequencies is not None:
+    else: # given as a list of frequencies
         assert len(args.frequencies) == len(args.alphabet), "len(freqs)=" + str(len(args.frequencies)) + "\tlen(alph)=" + str(len(args.alphabet))
 
 
