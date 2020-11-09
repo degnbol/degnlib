@@ -8,7 +8,7 @@ echo $'seq1\tseq2\tlength\tidentity\tgaps\tscore'
 
 cat - | fasta.py table | while read line; do
     echo ">$line" | tr '\t' '\n' > $tmpfile
-    water -auto -stdout $tmfile ${=@} | grep -E '^# 1|^# 2|^# Length|^# Identity|^# Gaps|^# Score|^$' |
+    water -auto -stdout $tmpfile ${=@} | grep -E '^# 1|^# 2|^# Length|^# Identity|^# Gaps|^# Score|^$' |
         sed $'s/:.* /\t/' | tr -d '# (%)' | mlr --ixtab --otsv --ips tab --headerless-csv-output cat
 done
 
