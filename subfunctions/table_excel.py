@@ -53,6 +53,7 @@ def get_parser():
     parser.add_argument("-p", "--prefix", nargs="+", help="File(s) to write just before infile(s) without gap.")
     parser.add_argument("--gap", type=int, default=1, help="How much gap to insert between concatenated tables. Default=1.")
     parser.add_argument("-a", "--args", help="Provide args in a table file where header is the long name of the arg.")
+    parser.add_argument("-w", "--autofit", action="store_true", help="Try to adjust widths of columns to the table contents.")
     return parser
 
 
@@ -162,6 +163,26 @@ def filter_table(table, table_dict, sheet, criteria, startrow):
             sheet.set_row(startrow + 1 + i, options={'hidden': True})
 
 
+def autofit(sheet, tables, criteria=None, maximum=25, precision=3, extra=3):
+    # filter
+    if criteria is not None:
+        tables = [t.loc[t.eval(criteria), :] for t in tables]
+
+    floatfmt = "{:." + str(precision) + "f}"
+
+    for i in range(max(t.shape[1] for t in tables)):
+        width = 0
+        for table in tables:
+            if i < table.shape[1]:
+                column = table.iloc[:, i]
+                if column.dtype == float:
+                    width = max(width, len(column.name), max(map(len, [floatfmt.format(v) for v in column])))
+                else:
+                    width = max(width, len(column.name), max(map(len, map(str, column))))
+
+        sheet.set_column(i, i, min(width + extra, maximum))
+
+
 def main(args):
     parse_args(args)
 
@@ -176,8 +197,13 @@ def main(args):
         for sheet_name, tpcs in sheets.items():
             startrow = 0
             for infile, prefix, criteria in tpcs:
-                startrow += add(prefix, sheet_name, writer, startrow, format=args.format, criteria=criteria)
+                startrow += add(prefix, sheet_name, writer, startrow, format=args.format)
                 startrow += add(infile, sheet_name, writer, startrow, format=args.format, criteria=criteria) + args.gap
+
+            if args.autofit:
+                tables = [tpc[0] for tpc in tpcs if type(tpc[0]) == pd.DataFrame]
+                if len(tables) > 0:
+                    autofit(writer.sheets[sheet_name], tables, criteria=criteria)
 
 
 if __name__ == '__main__':
