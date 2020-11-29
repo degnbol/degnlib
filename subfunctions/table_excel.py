@@ -132,6 +132,7 @@ def add_text(lines, sheet_name, writer, startrow=0, startcol=0):
 
 
 def add(toadd, sheet_name, writer, startrow=0, startcol=0, format=False, criteria=None):
+    if toadd is None: return 0
     if type(toadd) == pd.DataFrame:
         add_table(toadd, sheet_name, writer, startrow, startcol, format=format, criteria=criteria)
         return len(toadd) + 1  # +1 for header
