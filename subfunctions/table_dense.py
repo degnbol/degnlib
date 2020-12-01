@@ -5,7 +5,9 @@ from degnutil.pandas_util import read_pandas, write_pandas
 import pandas as pd
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="Copy non-empty cells into empty cells below in order to fill all empty cells.")
+    parser = argparse.ArgumentParser(description="Copy non-empty cells into empty cells below in order to fill all empty cells. "
+                                                 "WARNING: pandas have had issues with reading double quotes inside a field which I could not solve by changing reading params. "
+                                                 "One solution is tr them away and back after this call.")
     argue.inoutfile(parser)
     argue.delimiter(parser)
     parser.add_argument("-c", "--column", dest="columns", nargs="*", 
@@ -33,7 +35,7 @@ def main(args):
             if pd.isna(cell): table.loc[i, col] = last_value
             else: last_value = cell
     
-    write_pandas(args.outfile, table, args.delimiter)
+    write_pandas(args.outfile, table, args.delimiter, header=args.header)
 
 
 if __name__ == '__main__':
