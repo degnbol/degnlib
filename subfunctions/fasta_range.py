@@ -67,6 +67,10 @@ def parse_args(args):
         args.range = [int(args.range[0]), int(args.range[1])]
     elif len(args.range) > 2:
         raise argparse.ArgumentTypeError("Range with more than two values not implemented.")
+
+    try: args.origin = int(args.origin)
+    except ValueError: pass
+
     return args
 
 
@@ -76,15 +80,15 @@ def _not_found_warning(notfound):
 
 def main(args):
     args = parse_args(args)
+    if type(args.origin) == int: get_origin = lambda _, o: o
+    else: get_origin = lambda r, a: r.annotations.get(a, 1)
     
     records = list(bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep))
 
     # are we using a file of ranges or a single overall range?
     if len(args.range) == 2:
         for record in records:
-            try: origin = int(args.origin)
-            except ValueError: origin = record.annotations[args.origin]
-            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], origin, args.pad)
+            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], get_origin(record, args.origin), args.pad)
     else:
         # args.range[0] == filename of range file
         read_ranges_func = read_ranges_force if args.force else read_ranges
@@ -128,9 +132,7 @@ def main(args):
         for record, (range_id, _range) in zip(records, ranges):
             if record is None or _range is None: continue
             assert get_annotation(record, args.id) == range_id
-            try: origin = int(args.origin)
-            except ValueError: origin = record.annotations[args.origin]
-            record.annotations["slice"] = subslice(record.seq, *_range, origin, args.pad)
+            record.annotations["slice"] = subslice(record.seq, *_range, get_origin(record, args.origin), args.pad)
 
     # change sequences
     for record in records:
@@ -144,8 +146,7 @@ def main(args):
         for record in records:
             if record is not None:
                 if "slice" in record.annotations:
-                    try: origin = int(args.origin)
-                    except ValueError: origin = record.annotations[args.origin]
+                    origin = get_origin(record, args.origin)
                     start = record.annotations["slice"].start + origin
                     end   = record.annotations["slice"].stop  + origin - 1
                     record.description += args.fieldsep + "%d-%d" % (start, end)
