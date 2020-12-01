@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Merge two tables. Currently only left join.
+# Merge two tables. Currently only left outer join.
 # read left_table from stdin and write to stdout with tab separation.
 library(data.table)
 library(optparse)
@@ -11,38 +11,54 @@ arg_parser = OptionParser("merge.R [options] right_table < left_table > outfile"
     make_option(c("-s", "--sub"), action="store_true", default=F, 
                 help="Set flag to substitute instead of merge, i.e. unmatched columns of right_table are put in place of matched columns of left_table."),
     make_option(c("-c", "--copy"), action="store_true", default=F, 
-                help="Set flag to copy values from left_table in cases where there is no match in right_table. Ignored unless -s/--sub.")
+                help="Set flag to copy values from left_table in cases where there is no match in right_table."),
+    make_option(c("-f", "--filter"), action="store_true", default=F, 
+                help="Set flag to filter out rows where there is no match in right_table. Not compatible with -c/-copy."),
+    make_option(c("--cartesian"), action="store_true", default=F, help="Allow cartesian.")
 ))
 arguments = parse_args(arg_parser, positional_arguments=1)
 opts = arguments$options
 
-left.DT = fread("cat /dev/stdin", header=opts$header, sep="\t")
+left.DT = fread("cat /dev/stdin", header=opts$header)
 right.DT = fread(arguments$args, header=opts$header)
 
 if(!opts$header) {
     by.x = colnames(left.DT)[opts$index]
     by.y = colnames(right.DT)[1]  # V1
 } else {
-    by.x = by.y = intersect(colnames(left.DT), colnames(right.DT)) 
+    by.x = by.y = intersect(colnames(left.DT), colnames(right.DT))
+    if(!opts$quiet) {
+        message("by.x = by.y = ", paste(by.x, collapse=", "))
+    }
 }
 
-outfile = merge(left.DT, right.DT, by.x=by.x, by.y=by.y, all.x=T, sort=F, suffixes=c(".old", ""))
-
 new_cols = colnames(right.DT)[!colnames(right.DT)%in%colnames(left.DT)]
-nomatch = is.na(outfile[[new_cols[1]]])
-if(!opts$quiet && any(nomatch)) {
-    message(sum(nomatch), " not matched out of ", length(nomatch), " (", formatC(mean(nomatch)*100, 3, format="f", drop0trailing=T), "%).")
+# create temporary column to indicate matches
+right.DT$.MATCH = T
+
+outfile = merge(left.DT, right.DT, by.x=by.x, by.y=by.y, all.x=T, sort=F, suffixes=c(".old", ""), allow.cartesian=opts$cartesian)
+
+nomatch = is.na(outfile$.MATCH)
+outfile[,.MATCH:=NULL]
+if(any(nomatch)) {
+    if(!opts$quiet) 
+        message(sum(nomatch), " not matched out of ", length(nomatch), " (", formatC(mean(nomatch)*100, 3, format="f", drop0trailing=T), "%).")
+    
+    if(opts$filter) outfile = outfile[!nomatch]
+}
+
+if(opts$copy && any(nomatch)) {
+    if(length(by.x) > 1 || length(new_cols) > 1) {
+        stop("Copying old values to replacement column only written for single column substitution.")
+    }
+    if(opts$filter) {
+        stop("-f/--filter not compatible with -c/--copy.")
+    }
+    # copy values from left_table into new columns if there was no match found in right_table
+    outfile[nomatch, eval(new_cols):=get(by.x)]
 }
 
 if(opts$sub) {
-    if(opts$copy && any(nomatch)) {
-        if(length(by.x) > 1 || length(new_cols) > 1) {
-            stop("Copying old values to replacement column only written for single column substitution.")
-        }
-        # copy values from left_table into new columns if there was no match found in right_table
-        outfile[nomatch, eval(new_cols):=get(by.x)]
-    }
-
     # reorder so new columns are put in place of the match column
     cols = colnames(outfile)
     # insert at first match column if there are multiple
