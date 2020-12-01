@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 import argparse
-from degnutil import argument_parsing as argue, string_util as st
+from degnutil import string_util as st
 import pandas as pd
 from xlsxwriter.table import Table
 from xlsxwriter.worksheet import Worksheet
 from warnings import warn
 from pathlib import Path
+import sys
+import re
 
 # modify Table to allow for filtering
 
@@ -42,10 +44,115 @@ Table.filter_column = filter_column
 Table._write_auto_filter = _write_auto_filter
 
 
+def _write_url(self, row, col, url, cell_format=None, string=None, tip=None):
+    # Check that row and col are valid and store max and min values
+    if self._check_dimensions(row, col):
+        return -1
+
+    # Set the displayed string to the URL unless defined by the user.
+    if string is None:
+        string = url
+
+    # Default to external link type such as 'http://' or 'external:'.
+    link_type = 1
+
+    # Remove the URI scheme from internal links.
+    if url.startswith('internal:'):
+        url = url.replace('internal:', '')
+        string = string.replace('internal:', '')
+        link_type = 2
+
+    # Remove the URI scheme from external links and change the directory
+    # separator from Unix to Dos.
+    external = False
+    if url.startswith('external:'):
+        url = url.replace('external:', '')
+        url = url.replace('/', '\\')
+        string = string.replace('external:', '')
+        string = string.replace('/', '\\')
+        external = True
+
+    # Strip the mailto header.
+    string = string.replace('mailto:', '')
+
+    # Check that the string is < 32767 chars
+    str_error = 0
+    if len(string) > self.xls_strmax:
+        warn("Ignoring URL since it exceeds Excel's string limit of "
+             "32767 characters")
+        return -2
+
+    # Copy string for use in hyperlink elements.
+    url_str = string
+
+    # External links to URLs and to other Excel workbooks have slightly
+    # different characteristics that we have to account for.
+    if link_type == 1:
+
+        # Split url into the link and optional anchor/location.
+        if '#' in url:
+            url, url_str = url.split('#', 1)
+        else:
+            url_str = None
+
+        url = self._escape_url(url)
+
+        if url_str is not None and not external:
+            url_str = self._escape_url(url_str)
+
+        # Add the file:/// URI to the url for Windows style "C:/" link and
+        # Network shares.
+        if re.match(r'\w:', url) or re.match(r'\\', url):
+            url = 'file:///' + url
+
+        # Convert a .\dir\file.xlsx link to dir\file.xlsx.
+        url = re.sub(r'^\.\\', '', url)
+
+    # Excel limits the escaped URL and location/anchor to 255 characters.
+    tmp_url_str = url_str or ''
+    max_url = self.max_url_length
+    if len(url) > max_url or len(tmp_url_str) > max_url:
+        warn("Ignoring URL '%s' with link or location/anchor > %d "
+             "characters since it exceeds Excel's limit for URLS" %
+             (force_unicode(url), max_url))
+        return -3
+
+    # Check the limit of URLS per worksheet.
+    self.hlink_count += 1
+
+    # Write previous row if in in-line string constant_memory mode.
+    if self.constant_memory and row > self.previous_row:
+        self._write_single_row(row)
+
+    # Add the default URL format.
+    if cell_format is None:
+        cell_format = self.default_url_format
+
+    # Write the hyperlink string.
+    self._write_string(row, col, string, cell_format)
+
+    if self.hlink_count > 65530:
+        # warn("Ignoring URL '%s' since it exceeds Excel's limit of "
+        #      "65,530 URLS per worksheet." % force_unicode(url))
+        return -4
+
+    # Store the hyperlink data in a separate structure.
+    self.hyperlinks[row][col] = {
+        'link_type': link_type,
+        'url': url,
+        'str': url_str,
+        'tip': tip}
+
+    return str_error
+# remove 65k limit warning that spams output and allow for urls, even though the ones after the 65k limit will not be clickable
+Worksheet._write_url = _write_url
+
+
+
 def get_parser():
     parser = argparse.ArgumentParser(description="Convert table file(s) into an excel file.")
     parser.add_argument('infile', nargs="*", default=[], help="Table(s) or text file(s).")
-    argue.outfile(parser)
+    parser.add_argument('-o', '--out', dest='outfile', required=True, help="Specify outfile. Using stdout fails.")
     parser.add_argument("-s", "--sheet", default=["Sheet1"], nargs="+",
                         help="Sheet name(s) for each infile. If sheet names are repeated then tables are concatenated in the same sheet.")
     parser.add_argument("-f", "--format", action="store_true", help="Format as table.")
@@ -54,6 +161,10 @@ def get_parser():
     parser.add_argument("--gap", type=int, default=1, help="How much gap to insert between concatenated tables. Default=1.")
     parser.add_argument("-a", "--args", help="Provide args in a table file where header is the long name of the arg.")
     parser.add_argument("-w", "--autofit", action="store_true", help="Try to adjust widths of columns to the table contents.")
+    parser.add_argument("--cond-cell", nargs="+", help="Highlight cells with conditional that satisfy a criteria, e.g. '== 42'.")
+    parser.add_argument("--cond-row", nargs="+", help="Highlight rows with conditional where a column satisfy a criteria, e.g. 'col == 42'. TODO.")
+    parser.add_argument("--format-cell", nargs="+", help="Highlight cell by changing its format where it satisfies a criteria, e.g. '== 42'. TODO.")
+    parser.add_argument("--format-row", nargs="+", help="Highlight rows by changing their format where a column satisfy a criteria, e.g. 'col == 42'. TODO.")
     return parser
 
 
@@ -99,6 +210,7 @@ def read_file(fname):
         if fname.endswith('.tsv'): return pd.read_table(fname)
         if fname.endswith('.csv'): return pd.read_csv(fname)
         if fname.endswith('.txt'): return Path(fname).read_text().splitlines()
+        if fname == '-': return pd.read_table(sys.stdin, sep='\t')
     except:
         warn("Problem reading {}".format(fname))
         raise
@@ -183,6 +295,16 @@ def autofit(sheet, tables, criteria=None, maximum=25, precision=3, extra=3):
         sheet.set_column(i, i, min(width + extra, maximum))
 
 
+def get_cell_highlight_conditionals(expressions, workbook):
+    expressions = [hc.split(maxsplit=1) for hc in expressions]
+    expressions = [[c, st.parse(v)] for c, v in expressions]
+    # make sure string is wrapped in quotes
+    for i, (c, v) in enumerate(expressions):
+        if type(v) == str: expressions[i][1] = '"{}"'.format(v.strip("'\""))
+    return [{'type': 'cell', 'criteria': c, 'value': v, 'format': workbook.add_format({'bg_color': 'yellow'})}
+            for c, v in expressions]
+
+
 def main(args):
     parse_args(args)
 
@@ -194,11 +316,24 @@ def main(args):
         sheets[s].append([t, p, c])
 
     with pd.ExcelWriter(args.outfile, engine='xlsxwriter') as writer:
+        if args.highlight_cell:
+            cell_conditionals = get_cell_highlight_conditionals(args.highlight_cell, writer.book)
+
         for sheet_name, tpcs in sheets.items():
             startrow = 0
             for infile, prefix, criteria in tpcs:
                 startrow += add(prefix, sheet_name, writer, startrow, format=args.format)
                 startrow += add(infile, sheet_name, writer, startrow, format=args.format, criteria=criteria) + args.gap
+
+                if type(infile) == pd.DataFrame:
+                    if args.highlight_cell:
+                        # idx = eval("infile " + args.highlight_cell)
+                        for conditional in cell_conditionals:
+                            writer.sheets[sheet_name].conditional_format(startrow - args.gap - len(infile), 0, startrow - args.gap, infile.shape[1]-1, conditional)
+
+                    if args.highlight_row:
+                        idx = infile.eval(args.highlight_row)
+                        # todo
 
             if args.autofit:
                 tables = [tpc[0] for tpc in tpcs if type(tpc[0]) == pd.DataFrame]
