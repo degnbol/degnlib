@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_integer_dtype
 import re
+import csv
 
 """
 This script is for utilities related to pandas tables.
@@ -24,9 +25,10 @@ def read_pandas(handleish, sep=None, header='infer'):
     return pd.read_table(handleish, sep=sep, header=header)
 
 
-def write_pandas(handleish, df, sep="\t"):
+def write_pandas(handleish, df, sep="\t", header=None):
     if sep is None: sep = "\t"
-    df.to_csv(handleish, sep=sep, header=has_columns(df), index=has_rownames(df))
+    if header is None: header = has_columns(df)
+    df.to_csv(handleish, sep=sep, header=header, index=has_rownames(df))
 
 
 def read_id_integers(handleish, sep=None, header='infer'):
