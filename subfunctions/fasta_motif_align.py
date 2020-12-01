@@ -3,7 +3,7 @@ import argparse
 from degnutil import argument_parsing as argue, motif_util as mot, read_write as rw
 from Bio import SeqIO, File
 from Bio.Seq import Seq
-from Bio.Alphabet import IUPAC
+from Bio.Data.IUPACData import protein_letters
 import numpy as np
 import pandas as pd
 from scipy.sparse import coo_matrix
@@ -87,7 +87,7 @@ def align(record, PWM, alphabet=None):
         alphabet = np.unique(list(record.seq))
         if len(alphabet) < PWM.shape[1]:
             # assume standard DNA, RNA or protein
-            if PWM.shape[1] == 20: alphabet = IUPAC.protein.letters
+            if PWM.shape[1] == 20: alphabet = protein_letters
             elif PWM.shape[1] == 4:
                 if "U" in record.seq: alphabet = "ACGU"
                 else: alphabet = "ACGT"
