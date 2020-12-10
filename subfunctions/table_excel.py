@@ -221,10 +221,10 @@ def read(string):
     """
     Flexible reader that allows for string being either a filename or just the string itself that is to be read.
     :param string:
-    :return:
+    :return: pandas or list of strings
     """
     if Path(string).exists(): return read_file(string)
-    else: return string
+    else: return [string]
 
 
 def pd_parse_values(table):
