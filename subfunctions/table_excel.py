@@ -157,7 +157,7 @@ def get_parser():
                         help="Sheet name(s) for each infile. If sheet names are repeated then tables are concatenated in the same sheet.")
     parser.add_argument("-f", "--format", action="store_true", help="Format as table.")
     parser.add_argument("-c", "--criteria", nargs="+", help="Filtering criteria for each table, e.g. \"row <= 10\".")
-    parser.add_argument("-p", "--prefix", nargs="+", help="File(s) to write just before infile(s) without gap.")
+    parser.add_argument("-p", "--prefix", nargs="+", help="File(s) or string(s) to write just before infile(s) without gap.")
     parser.add_argument("--gap", type=int, default=1, help="How much gap to insert between concatenated tables. Default=1.")
     parser.add_argument("-a", "--args", help="Provide args in a table file where header is the long name of the arg.")
     parser.add_argument("-w", "--autofit", action="store_true", help="Try to adjust widths of columns to the table contents.")
@@ -215,6 +215,16 @@ def read_file(fname):
         warn("Problem reading {}".format(fname))
         raise
     raise NotImplementedError("Unknown file format.")
+
+
+def read(string):
+    """
+    Flexible reader that allows for string being either a filename or just the string itself that is to be read.
+    :param string:
+    :return:
+    """
+    if Path(string).exists(): return read_file(string)
+    else: return string
 
 
 def pd_parse_values(table):
@@ -309,15 +319,15 @@ def main(args):
     parse_args(args)
 
     infiles = [pd_parse_values(read_file(fname)) for fname in args.infile]
-    prefixes = [pd_parse_values(read_file(fname)) for fname in args.prefix]
+    prefixes = [pd_parse_values(read(fname)) for fname in args.prefix]
 
     sheets = {s: [] for s in args.sheet}
     for s, t, p, c in zip(args.sheet, infiles, prefixes, args.criteria):
         sheets[s].append([t, p, c])
 
     with pd.ExcelWriter(args.outfile, engine='xlsxwriter') as writer:
-        if args.highlight_cell:
-            cell_conditionals = get_cell_highlight_conditionals(args.highlight_cell, writer.book)
+        if args.cond_cell:
+            cell_conditionals = get_cell_highlight_conditionals(args.cond_cell, writer.book)
 
         for sheet_name, tpcs in sheets.items():
             startrow = 0
@@ -326,13 +336,13 @@ def main(args):
                 startrow += add(infile, sheet_name, writer, startrow, format=args.format, criteria=criteria) + args.gap
 
                 if type(infile) == pd.DataFrame:
-                    if args.highlight_cell:
-                        # idx = eval("infile " + args.highlight_cell)
+                    if args.cond_cell:
+                        # idx = eval("infile " + args.cond_cell)
                         for conditional in cell_conditionals:
                             writer.sheets[sheet_name].conditional_format(startrow - args.gap - len(infile), 0, startrow - args.gap, infile.shape[1]-1, conditional)
 
-                    if args.highlight_row:
-                        idx = infile.eval(args.highlight_row)
+                    if args.cond_row:
+                        idx = infile.eval(args.cond_row)
                         # todo
 
             if args.autofit:
