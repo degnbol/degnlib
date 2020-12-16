@@ -223,6 +223,7 @@ def read(string):
     :param string:
     :return: pandas or list of strings
     """
+    if pd.isna(string): return ['']
     if Path(string).exists(): return read_file(string)
     else: return [string]
 
