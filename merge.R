@@ -4,7 +4,9 @@
 library(data.table)
 library(optparse)
 
-arg_parser = OptionParser("merge.R [options] right_table < left_table > outfile", option_list=list(
+arg_parser = OptionParser("merge.R [options] right_table < left_table > outfile", 
+			  description="Left join, i.e. right_table values will annotate rows in left_table.",
+			  option_list=list(
     make_option(c("-H", "--header"), action="store_true", default=F, help="Set flag to indicate file headers (both files)."),
     make_option(c("-i", "--index"), type="integer", default=1, help="Integer index (default=1) of columns to match in infile. Ignored if -H/--header."),
     make_option(c("-q", "--quiet"), action="store_true", default=F, help="Set flag to print no messages."),
