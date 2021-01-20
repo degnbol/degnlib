@@ -245,6 +245,15 @@ def add_table(table, sheet_name, writer, startrow=0, startcol=0, format=False, c
 
 
 def add_text(lines, sheet_name, writer, startrow=0, startcol=0):
+    """
+    Add lines of text to a sheet. The text in each line is split into cells based on tab characters.
+    :param lines: list of strings, potentially with tabs in them
+    :param sheet_name:
+    :param writer:
+    :param startrow:
+    :param startcol:
+    :return:
+    """
     if sheet_name in writer.sheets:
         sheet = writer.sheets[sheet_name]
     else:
@@ -252,7 +261,8 @@ def add_text(lines, sheet_name, writer, startrow=0, startcol=0):
         writer.sheets[sheet_name] = sheet
 
     for i, line in enumerate(lines):
-        sheet.write(startrow+i, startcol, line)
+        for j, cell in enumerate(line.split('\t')):
+            sheet.write(startrow+i, startcol+j, cell)
 
 
 def add(toadd, sheet_name, writer, startrow=0, startcol=0, format=False, criteria=None):
