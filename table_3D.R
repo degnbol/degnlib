@@ -35,7 +35,8 @@ arg_parser = OptionParser("table_3D.R by_column_name [by_column_name2 ...] < inf
                           option_list=list(
     make_option(c("-d", "--sep"), dest="delimiter", type="character", default="\t", help="Main file delimiter. Default=tab."),
     make_option(c("-D", "--sep2"), dest="delimiter2", type="character", default=" ", help="Value delimiter within cells. Default=space."),
-    make_option(c("-f", "--force"), action="store_true", default=F, help="Do operation even if some of provided column names are not found in infile.")
+    make_option(c("-f", "--force"), action="store_true", default=F, help="Do operation even if some of provided column names are not found in infile."),
+    make_option(c("-q", "--quiet"), action="store_true", default=F, help="No warnings.")
 ))
 arguments = parse_args(arg_parser, positional_arguments=c(1,Inf))
 opts = arguments$options
@@ -47,7 +48,7 @@ for (b in by) {
 	    if(!opts$force) {
 		    stop(paste(b, "not found among col names"))
 	    } else {
-		    message(paste(b, "not found among col names"))
+		    if(!opts$quiet) message(paste(b, "not found among col names"))
 		    by = by[by != b]
 	    }
     }
@@ -55,7 +56,7 @@ for (b in by) {
 if(any(is.na(infile))) {
     narow = rowSums(is.na(infile)) > 0
     infile = infile[!narow]
-    message(paste(sum(narow), "rows discard with NA"))
+    if(!opts$quiet) message(paste(sum(narow), "rows discard with NA"))
 }
 
 out = data.table(sapply(colnames(infile), get_collapsed, by, infile, opts$delimiter2))
