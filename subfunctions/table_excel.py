@@ -299,7 +299,11 @@ def filter_table(table, table_dict, sheet, criteria, startrow):
 def autofit(sheet, tables, criteria=None, maximum=25, precision=3, extra=3):
     # filter
     if criteria is not None:
-        tables = [t.loc[t.eval(criteria), :] for t in tables]
+        for i, t in enumerate(tables):
+            try:
+                tables[i] = t.loc[t.eval(criteria), :]
+            except pd.core.computation.ops.UndefinedVariableError:
+                warn("{} not evaluated on {}".format(criteria, list(t)))
 
     floatfmt = "{:." + str(precision) + "f}"
 
