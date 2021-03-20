@@ -7,6 +7,27 @@ This script is for utilities related to numpy arrays.
 """
 
 
+def argmin(x, n):
+    """
+    Get indexes of top n from x. n == 1 is the same as np.argmin
+    :param x: collection
+    :param n: number of top values returned
+    :return: unsorted indexes for top n values in x
+    """
+    return np.argpartition(x, n)[:n]
+
+
+def argmax(x, n):
+    """
+    Get indexes of top n from x. n == 1 is the same as np.argmax
+    :param x: collection
+    :param n: number of top values returned
+    :return: unsorted indexes for top n values in x
+    """
+    return np.argpartition(x, -n)[-n:]
+
+
+
 def ndim(arr):
     """
     np.ndim that finds max number of dimensions if the array is jagged
