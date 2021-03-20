@@ -40,9 +40,16 @@ function write_IC(writer, seqs::Vector, ids::Vector, alphabet::String, groups::V
 end
 
 
+function get_alphabet(seqs)
+    letters = seqs |> prod |> unique
+    join(letters[isletter.(letters)])
+end
+
+
 function main(io, o; alphabet::String, group, delimiter=isspace, header::Bool=false)
     i, o = inout(io, o)
     seqs, ids = read_fasta(i)
+    alphabet != "" || (alphabet = get_alphabet(seqs))
     group isa Bool || (group = read_delimited(group, delimiter, header))
     
     writer = InputOutput.open(o, "w")

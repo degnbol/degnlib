@@ -11,7 +11,14 @@ get_field_dest_names(settings) = [field.dest_name for field in settings.args_tab
 
 "Returns (positionals, optionals) as named tuples."
 function parse_arguments(settings)
-    parsed_args = (;parse_args(settings; as_symbols=true)...)
+    parsed_args = (;parse_args(settings; as_symbols=true)...) # syntax to convert dict to named tuple
+    # has subcommands?
+    if keys(parsed_args)[1] == :_COMMAND_
+        cmd = parsed_args[:_COMMAND_]
+        parsed_args = (;parsed_args[cmd]...)  # syntax to convert dict to named tuple
+        settings = settings.args_table.subsettings[String(cmd)]
+    end
+
     positional_keys = get_field_dest_names(settings)[get_field_groups(settings) .== "positional"]
     split(parsed_args, Tuple(Symbol.(positional_keys)))
 end

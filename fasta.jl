@@ -19,7 +19,8 @@ function argument_settings()
         "o"
             default = nothing
         "-a", "--alphabet"
-            default = "ACGU"
+            default = ""
+            help = "Use an alphabet, e.g. ACGU. Default is alphabet equal to the unique characters found in the input sequences."
         "-g", "--group"
             nargs = '?'
             constant = true
