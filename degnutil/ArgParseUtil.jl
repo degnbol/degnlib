@@ -1,5 +1,5 @@
 #!/usr/bin/env julia
-module ArgParseUtils
+module ArgParseUtil
 
 using ArgParse
 using NamedTupleTools
