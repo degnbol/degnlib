@@ -14,7 +14,7 @@ function read_fasta(handleish)
     reader = InputOutput.open(handleish, "r") |> FASTA.Reader
     records = collect(reader)
     close(reader)
-    sequence.(records), identifier.(records)
+    String.(sequence.(records)), identifier.(records)
 end
 
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env julia
 isdefined(Main, :CLI) || include("../degnutil/CLI.jl")
 isdefined(Main, :InputOutput) || include("../degnutil/InputOutput.jl")
-isdefined(Main, :ReadWrite) || include("../degnutil/ReadWrite.jl")
 isdefined(Main, :FastaUtil) || include("../degnutil/FastaUtil.jl")
 isdefined(Main, :MotifUtil) || include("../degnutil/MotifUtil.jl")
 
@@ -11,7 +10,8 @@ Output format is two tab separated columns: seq id, then IC values for each posi
 - group: false to measure IC among all sequences. true to group by sequence ids. Provide filename with id groups on each line to measure IC for custom groups.
 """
 
-using .CLI, .InputOutput, .ReadWrite, .FastaUtil, .MotifUtil
+using .CLI, .InputOutput, .FastaUtil, .MotifUtil
+using DelimitedFiles
 
 """
 - group: whether to measure IC grouped by seq ids. Default is measuring across all seqs. 
@@ -50,7 +50,10 @@ function main(io, o; alphabet::String, group, delimiter=isspace, header::Bool=fa
     i, o = inout(io, o)
     seqs, ids = read_fasta(i)
     alphabet != "" || (alphabet = get_alphabet(seqs))
-    group isa Bool || (group = read_delimited(group, delimiter, header))
+    if !(group isa Bool)
+        header || error("Not implemented.")
+        group = readdlm(group, delimiter)
+    end
     
     writer = InputOutput.open(o, "w")
     write_IC(writer, seqs, ids, alphabet, group)
