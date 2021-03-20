@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import numpy as np
+from scipy.stats import entropy
 import pandas as pd
 from Bio.File import as_handle
 from degnutil.string_util import parse_floatint
@@ -338,4 +339,23 @@ def write_meme(handleish, matrices, alphabet=None, strands=None, bg_freq=None, n
             else: fh.write(" nsites= {}\n".format(nsites))
             for row in np.asarray(array): fh.write(" " + " ".join(map(str,row)) + "\n")
             fh.write("\n")
+
+
+
+
+
+def get_IC(f):
+    alphabet_size = f.shape[1]
+    return np.asarray([np.log2(alphabet_size) - entropy(f[i, :], base=2) for i in range(alphabet_size)])
+
+def small_sample_correction(n_samples, alphabet_size):
+    return 1 / np.log(2) * (alphabet_size - 1) / (2*n_samples)
+
+def logo_height(f, n_samples):
+    ic = get_IC(f) - small_sample_correction(n_samples, f.shape[1])
+    return ic * f
+
+
+
+
 
