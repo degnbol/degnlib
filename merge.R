@@ -33,6 +33,9 @@ if(!opts$header) {
         message("by.x = by.y = ", paste(by.x, collapse=", "))
     }
 }
+# for some reason an int column has been string in one file and int in another
+for(c in by.x) left.DT[[c]] = as.character(left.DT[[c]])
+for(c in by.y) right.DT[[c]] = as.character(right.DT[[c]])
 
 new_cols = colnames(right.DT)[!colnames(right.DT)%in%colnames(left.DT)]
 # create temporary column to indicate matches
