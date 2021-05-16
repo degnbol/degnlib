@@ -32,11 +32,11 @@ def get_parser():
     
 def get_args():
     args = get_parser().parse_args()
-    if len(args.legend) == 1 and len(args.path) > 1:
-        args.legend = [args.legend[0] for _ in range(len(args.path) // 2)]
-    
-    if len(args.legend) * 2 != len(args.path):
-        raise argparse.ArgumentTypeError("Incorrect number of legend texts or paths")
+    if len(args.path) > 1:
+        if len(args.legend) == 1:
+            args.legend = [args.legend[0] for _ in range(len(args.path) // 2)]
+        elif len(args.legend) * 2 != len(args.path):
+            raise argparse.ArgumentTypeError("Incorrect number of legend texts or paths")
         
     return args
 
