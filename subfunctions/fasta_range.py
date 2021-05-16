@@ -2,13 +2,13 @@
 import argparse
 import os
 import re
+
+import pandas as pd
 from Bio import SeqIO
 from Bio.File import as_handle
 from degnutil import argument_parsing as argue, bio_util as bio
-from degnutil.bio_util import get_annotation
-from degnutil.string_util import subslice
+from degnutil.bio_util import get_record_id, subslice_1letter
 from degnutil.input_output import log
-from degnutil.read_write import read_ranges, read_ranges_force
 from copy import deepcopy
 
 
@@ -18,12 +18,13 @@ def get_parser():
     argue.fieldsep(parser)
     argue.kvsep(parser)
     argue.delimiter(parser)
-    parser.add_argument("-H", "--header", action="store_true", help="Set flag if a given -r/--range table has header.")
+    parser.add_argument("-H", "--header", action="store_true", help="Set flag if a given -t/--table table has header.")
+    parser.add_argument("-t", "--table", help="Provide ranges in a table with either columns -i/--id and -r/--range or an id column followed by a range column.")
     parser.add_argument("-r", "--range", nargs="+",
                               help="A range given as a start and end number, "
                                    "separated by any non-number character(s) (e.g. ... or - or a space). "
                                    "Can also be a single position. "
-                                   "A filename can also be used, with sequence IDs and ranges (e.g. tab-separated ID, then range or single position).")
+                                   "If a filename is given to -t/--table, then -r/--range can be set to column name that holds ranges. Default in that case is \"range\".")
     parser.add_argument("-0", "--origin", default="origin",
                         help="Index of the first position in sequences or name of the description field with the info. "
                              'By default look for description field with name "origin", otherwise fallback to using 1.')
@@ -41,37 +42,67 @@ def get_parser():
     argue.quiet(parser)
     
     return parser
-    
 
 def parse_args(args):
     args = argue.parse_inoutfile(args)
-    
-    if len(args.range) == 1:
-        if os.path.isfile(args.range[0]): return args
-        args.range = re.findall("[0-9]+", args.range[0])
-        if len(args.range) == 1:
-            try: args.range = int(args.range[0])
-            except ValueError: raise FileNotFoundError()
-            else:
-                # make it a range from the given position to the same position
-                args.range = [args.range, args.range]
-                return args
-        elif len(args.range) != 2:
-            raise FileNotFoundError()
-        
-    # make sure optionals is after positionals
-    elif os.path.isfile(args.range[-1]):
-        raise argparse.ArgumentTypeError("Looks like optionals have been placed before positionals?")
-    
-    if len(args.range) == 2:
-        args.range = [int(args.range[0]), int(args.range[1])]
-    elif len(args.range) > 2:
-        raise argparse.ArgumentTypeError("Range with more than two values not implemented.")
+
+    if args.table is not None:
+        assert os.path.isfile(args.table)
+        if len(args.range) == 0: args.range = "range"
+        elif len(args.range) == 1: args.range, = args.range
+        else: raise argparse.ArgumentTypeError("Too many range column names given.")
+    else:
+        for r in args.range: assert not os.path.isfile(r)
+        args.range = parse_range(*args.range)
 
     try: args.origin = int(args.origin)
     except ValueError: pass
 
     return args
+
+
+def parse_positions(string):
+    """
+    Find ints and single letter codes followed by int
+    :param string:
+    :return: list
+    """
+    rs = re.findall("[A-Z]?[0-9]+", string)
+    for i, r in enumerate(rs):
+        try: rs[i] = int(r)
+        except ValueError: pass
+    return rs
+
+def parse_range(*string):
+    """
+    Get range from string, e.g.
+    "4" -> (4, 4)
+    "4..5" -> (4, 5)
+    "4-5" -> (4, 5)
+    "K4...P9" -> ("K4", "P9")
+    ("K4", "P9") -> ("K4", "P9")
+    ("K4", "filename") -> ValueError
+    :param string: (str,) or (str, str)
+    :return: tuple range
+    """
+    if len(string) == 1:
+        rs = parse_positions(string[0])
+        if len(rs) == 1: return rs[0], rs[0]
+        if len(rs) == 2: return tuple(rs)
+        raise ValueError(f"No range found in \"{string[0]}\".")
+    elif len(string) == 2:
+        rs = parse_positions(string[0]), parse_positions(string[1])
+        assert len(rs[0]) == 1 and len(rs[1]) == 1, "Incorrect number of positions given by 2 args"
+        return rs[0] + rs[1]
+    else:
+        raise ValueError("Wrong number of strings given for parsing a range.")
+
+def read_ranges(fname, header, id_col=None, range_col=None):
+    df = pd.read_table(fname, header=0 if header else None)
+    if header: ids, ranges = df[id_col], df[range_col]
+    else: ids, ranges = df[0], df[1]
+    ranges = [parse_range(s) for s in ranges]
+    return ids, ranges
 
 
 def _not_found_warning(notfound):
@@ -80,61 +111,66 @@ def _not_found_warning(notfound):
 
 def main(args):
     args = parse_args(args)
-    if type(args.origin) == int: get_origin = lambda _, o: o
-    else: get_origin = lambda r, a: r.annotations.get(a, 1)
+    if type(args.origin) == int: get_origin = lambda r: args.origin
+    else: get_origin = lambda r: r.annotations.get(args.origin, 1)
     
     records = list(bio.yield_parsed_records(SeqIO.parse(args.infile, "fasta"), args.fieldsep, args.kvsep))
 
-    # are we using a file of ranges or a single overall range?
-    if len(args.range) == 2:
-        for record in records:
-            record.annotations["slice"] = subslice(record.seq, args.range[0], args.range[1], get_origin(record, args.origin), args.pad)
-    else:
-        # args.range[0] == filename of range file
-        read_ranges_func = read_ranges_force if args.force else read_ranges
-        ranges = read_ranges_func(args.range[0], args.delimiter, args.header)
+    if args.table is not None:
+        range_ids, ranges = read_ranges(args.table, args.header, args.id, args.range)
         
         if args.per_range:
             # select records based on ids for each range selection
             _n = len(records)
-            records = dict(zip([get_annotation(record, args.id) for record in records], records))
-            if len(records) < _n:
+            id2record = dict(zip([get_record_id(record, args.id) for record in records], records))
+            if len(id2record) < _n:
                 if args.force: log.error("Record IDs are not unique, number of potential records to match reduced.")
                 else: raise ValueError("Records has to have unique identifiers to use -p/--per-range.")
                 
-            try: records = [deepcopy(records[range_map[0]]) for range_map in ranges]
-            except KeyError:
-                if not args.force: raise
-                _not_found_warning(range_map[0] for range_map in ranges if range_map[0] not in records)
-                if args.keep:
-                    records = [deepcopy(records.get(range_map[0], None)) for range_map in ranges]
-                else:
+            records = [deepcopy(id2record.get(k, None)) for k in range_ids]
+            if any(r is None for r in records):
+                if not args.force: raise KeyError("No match found among records for some ids from table.")
+                _not_found_warning(set(range_ids) - id2record.keys())
+                if not args.keep:
                     # reduce collections so they match
-                    ranges = [range_map for range_map in ranges if range_map[0] in records]
-                    records = [deepcopy(records[range_map[0]]) for range_map in ranges]
+                    range_ids, ranges = zip(*((i, r) for i, r in zip(range_ids, ranges) if i in id2record))
+                    records = list(filter(None, records))
         else:
             # convert ranges to lookup without duplicates, assume there are non
-            ranges = dict(ranges)
+            id2ranges = dict(zip(range_ids, ranges))
             # select ranges based on ids for each record
-            record_ids = [get_annotation(record, args.id) for record in records]
-            try: ranges = [(i, ranges[i]) for i in record_ids]
+            record_ids = [get_record_id(record, args.id) for record in records]
+            try: ranges = [(i, id2ranges[i]) for i in record_ids]
             except KeyError:
                 if not args.force: raise
-                _not_found_warning(i for i in record_ids if i not in ranges)
+                _not_found_warning(set(record_ids) - id2ranges.keys())
                 if args.keep:
-                    ranges = [(i, ranges.get(i, None)) for i in record_ids]
+                    range_ids, ranges = zip(*((i, id2ranges.get(i, None)) for i in record_ids))
                 else:
                     # reduce collections so they match
-                    record_ids, records = zip(*((i, rec) for i, rec in zip(record_ids, records) if i in ranges))
-                    ranges = [(i, ranges[i]) for i in record_ids]
+                    record_ids, records = zip(*((i, rec) for i, rec in zip(record_ids, records) if i in id2ranges))
+                    range_ids, ranges = zip(*((i, id2ranges[i]) for i in record_ids))
         
         assert len(records) == len(ranges)
-        for record, (range_id, _range) in zip(records, ranges):
+        for record, range_id, _range in zip(records, range_ids, ranges):
             if record is None or _range is None: continue
-            assert get_annotation(record, args.id) == range_id
-            record.annotations["slice"] = subslice(record.seq, *_range, get_origin(record, args.origin), args.pad)
+            assert get_record_id(record, args.id) == range_id, f"{get_record_id(record, args.id)} != {range_id}"
+            try:
+                record.annotations["slice"] = subslice_1letter(record.seq, *_range, get_origin(record), args.pad)
+            except AssertionError:
+                if not args.force: raise
+                log.warning("Single letter code mismatch.")
+                record.annotations["slice"] = slice(0, 0)
+    else:
+        for record in records:
+            try:
+                record.annotations["slice"] = subslice_1letter(record.seq, args.range[0], args.range[1], get_origin(record), args.pad)
+            except AssertionError:
+                if not args.force: raise
+                log.warning("Single letter code mismatch.")
+                record.annotations["slice"] = slice(0, 0)
 
-    # change sequences
+    # change sequences based on the slice annotation we just added
     for record in records:
         if record is not None:
             if "slice" in record.annotations:
@@ -146,7 +182,7 @@ def main(args):
         for record in records:
             if record is not None:
                 if "slice" in record.annotations:
-                    origin = get_origin(record, args.origin)
+                    origin = get_origin(record)
                     start = record.annotations["slice"].start + origin
                     end   = record.annotations["slice"].stop  + origin - 1
                     record.description += args.fieldsep + "%d-%d" % (start, end)
