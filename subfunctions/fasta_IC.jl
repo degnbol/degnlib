@@ -53,6 +53,8 @@ function main(io, o; alphabet::String, group, delimiter=isspace, header::Bool=fa
     if !(group isa Bool)
         header || error("Not implemented.")
         group = readdlm(group, delimiter)
+    elseif !group && !all(length.(seqs) .== length(seqs[1]))
+        error("Sequences are not all the same length so a frequency matrix cannot be made. Perhaps you wanted to group by header name (-g/--group)?")
     end
     
     writer = InputOutput.open(o, "w")
