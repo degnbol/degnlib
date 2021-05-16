@@ -10,7 +10,7 @@ This script is for utilities related to strings and text.
 def has_match(pattern, string):
     """
     :param pattern: regex
-    :param string: str line to process (should end in '\n')
+    :param string:
     :return: bool, was there a match
     """
     return len(re.findall(pattern, string)) > 0
@@ -145,10 +145,10 @@ def subslice(string, start, end, origin=0, pad=0):
     :param end: inclusive last position
     :param origin: is it zero indexed or one indexed numbering in "start" and "end"? Default=0
     :param pad: add this many letters at either end. Can be a negative amount.
-    :return: simple string which is contained somewhere in "string"
+    :return: slice of simple string which is contained somewhere in "string"
     """
     start = max(0, start - origin - pad)
-    stop = min(len(string), max(start, end - origin + pad + 1))  # +1 since it is an inclusive index
+    stop = min(len(string), max(start, end - origin + pad + 1))  # +1 since the stop index goes 1 further than an end index
     return slice(start, stop)
 
 

@@ -75,6 +75,31 @@ def slice_seq(record, start=None, stop=None):
     return record
 
 
+def subslice_1letter(string, start, end, origin=0, pad=0, assertion=True):
+    """
+    Like the subslice function, but allows for positions like "K4" where position 4 is used and it is asserted that the letter at that position is K.
+    :param string:
+    :param start:
+    :param end:
+    :param origin:
+    :param pad:
+    :param assertion: assert if the letter is correct
+    :return:
+    """
+    # these try statements will raise a ValueError for int("") so if only a single letter is given as a position then that can be caught outside this call.
+    try: start_letter, start = start[0], int(start[1:])
+    except TypeError: start_letter = None
+    try: end_letter, end = end[0], int(end[1:])
+    except TypeError: end_letter = None
+    slc = st.subslice(string, start, end, origin, pad)
+    if assertion:
+        if start_letter is not None:
+            assert string[slc.start] == start_letter, f"{start_letter} not at (zero-indexed) pos {slc.start} in {string}"
+        if end_letter is not None:
+            assert string[slc.stop - 1] == end_letter, f"{end_letter} not at (zero-indexed) pos {slc.stop - 1} in {string}"
+    return slc
+
+
 def get_annotation(record, ID=None, default=None):
     """
     Get record.id, record.description, or a record annotation.
@@ -90,6 +115,17 @@ def get_annotation(record, ID=None, default=None):
     except AttributeError:
         if default is None: raise KeyError("Annotation not found")
     return default
+
+
+def get_record_id(record, ID=None):
+    """
+    Get id as a named annotation with fallback to "id"
+    :param record:
+    :param ID:
+    :return:
+    """
+    try: return record.annotations[ID]
+    except KeyError: return record.id
 
 
 def ungap(seq, gap='-'):

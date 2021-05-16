@@ -341,7 +341,26 @@ def write_meme(handleish, matrices, alphabet=None, strands=None, bg_freq=None, n
             fh.write("\n")
 
 
+def seqs2PFM(seqs, alphabet):
+    """
+    Get frequency of each letter at each position (PFM) from an array of sequences.
+    :param seqs: 2D array with size (sequences, sequence_length)
+    :param alphabet: iterable of letters
+    :return: 2D array with shape (sequence_length, alphabet)
+    """
+    return np.asarray([np.sum(seqs == l, axis=0) for l in alphabet]).T
 
+
+def seqs2PFM_weighted(seqs, alphabet, weight):
+    """
+    Get frequency of each letter at each position (PFM) from an array of sequences.
+    :param seqs: 2D array with size (sequences, sequence_length)
+    :param alphabet: iterable of letters
+    :param weight: vector of shape (sequences) with weight for each sequence
+    :return: 2D array with shape (sequence_length, alphabet)
+    """
+    weight = weight.reshape(-1, 1)
+    return np.asarray([np.sum((seqs == l) * weight, axis=0) for l in alphabet]).T
 
 
 def get_IC(f):
