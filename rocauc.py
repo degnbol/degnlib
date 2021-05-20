@@ -2,30 +2,36 @@
 # coding=utf-8
 import numpy as np
 import argparse
+
+import pandas as pd
 from sklearn.metrics import auc as AUC, roc_curve, roc_auc_score
 from matplotlib.font_manager import FontProperties
-from degnutil import read_write as rw, pandas_util as panda, sci_util as sci, array_util as ar, plot_util as plo
+from degnutil import read_write as rw, sci_util as sci, array_util as ar, plot_util as plo, argument_parsing as argue
 
 
 def get_parser():
     parser = argparse.ArgumentParser(
         description="Plot ROC curve and get AUC.")
     parser.add_argument("path", nargs="+", 
-                        help="Single file with column y_true and y_score or an even number of files "
-                             "where the first files half of files have y_true for different curves "
-                             "and the last half the corresponding y_scores.")
-    parser.add_argument("-out", "--outfile", help="Save plot to file (default is printing to screen).")
-    parser.add_argument("-title", "--title", default="ROC")
-    parser.add_argument("-leg", "--legend", default=[''], nargs="*", 
+                        help="Single file with a score and classification column or an even number of files "
+                             "where the first files half of files have scores for different curves "
+                             "and the last half the corresponding classifications.")
+    parser.add_argument("-p", "--score", dest="y_score", help="Column name for prediction score. Only required for single infile with multiple float and bool columns.")
+    parser.add_argument("-c", "--class", dest="y_true", help="Column name for boolean classification. Only required for single infile with multiple float and bool columns.")
+    argue.delimiter_tab(parser)
+    parser.add_argument("-H", "--header", action="store_true", help="Set flag to indicate the table has a header. Not needed if -p/--score or -c/--class is given.")
+    parser.add_argument("-o", "--outfile", help="Save plot to file (default is printing to screen).")
+    parser.add_argument("-t", "--title", default="ROC")
+    parser.add_argument("-l", "--legend", default=[''], nargs="*",
                         help="Legend text for each curve. "
                              "If only one (or none) is provided, all data will be given the same color and legend.")
-    parser.add_argument("-size", "--size", default=3.5, type=float, help="Size of plot in inches.")
-    parser.add_argument("-mask", "--mask", nargs="*", 
+    parser.add_argument("-s", "--size", default=3.5, type=float, help="Size of plot in inches.")
+    parser.add_argument("-m", "--mask", nargs="*",
                         help="File with 1s and 0s on each line indicating rows to use "
                              "or 2D to indicate each entry to include in ROC.")
-    parser.add_argument("-trans", "--transparency", type=float, default=1, 
+    parser.add_argument("-T", "--transparency", type=float, default=1,
                         help="Get transparency by setting the amount of opaqueness where 1 is opaque and 0 is transparent.")
-    parser.add_argument("-small-leg", "--small-legend", action="store_true", help="Set to reduce legend text size.")
+    parser.add_argument("-S", "--small-legend", action="store_true", help="Set to reduce legend text size.")
     
     return parser
     
@@ -37,8 +43,67 @@ def get_args():
             args.legend = [args.legend[0] for _ in range(len(args.path) // 2)]
         elif len(args.legend) * 2 != len(args.path):
             raise argparse.ArgumentTypeError("Incorrect number of legend texts or paths")
-        
+
+    if args.y_score is not None or args.y_true is not None: args.header = True
+
     return args
+
+
+def _read(paths, delimiter, header, y_score_col=None, y_true_col=None):
+    if len(paths) == 1: return read_table(paths[0], delimiter, header, y_score_col, y_true_col)
+    return read_paired(paths[:len(paths)//2], paths[len(paths)//2:])
+
+def read_table(path, delimiter, header, y_score_col=None, y_true_col=None):
+    """
+        Read y_true, y_score from file(s).
+        :param path: one path or an even number of paths where the first half are y_true and rest are y_score.
+        Every pair will then be their own curve
+        :param delimiter: delimiter character
+        :param header: bool has header
+        :param y_score_col:
+        :param y_true_col:
+        :return: y_trues, y_scores: which each are lists of vectors/columns
+        """
+    df = pd.read_table(path, sep=delimiter, header=0 if header else None)
+
+    if y_score_col is not None: y_scores = df[y_score_col]
+    else:
+        # see if there is no ambiguity, i.e. a single float column
+        float_cols = float == df.dtypes
+        if not float_cols.any():
+            if header: raise argparse.ArgumentTypeError("No float column found to use as y_scores.")
+            print("# Setting -H/--header = True.")
+            df = pd.read_table(path, sep=delimiter)
+            float_cols = float == df.dtypes
+        if float_cols.sum() == 1:
+            print("# Single float column found. Used as y_scores.")
+            y_scores = df.loc[:, np.nonzero(float == df.dtypes)[0][0]]
+        else: raise argparse.ArgumentTypeError("Ambiguity about which column contains float y_scores. Set -p/--score.")
+
+    if y_true_col is not None: y_trues = df[y_true_col]
+    else:
+        if (bool == df.dtypes).sum() == 1:
+            print("# Single bool column found. Used as y_trues.")
+            y_trues = df.loc[:, np.nonzero(bool == df.dtypes)[0][0]]
+        elif (int == df.dtypes).sum() == 1:
+            print("# Single int column found. Used as y_trues.")
+            y_trues = df.loc[:, np.nonzero(int == df.dtypes)[0][0]]
+        else: raise argparse.ArgumentTypeError("Single bool or int column not detected for y_trues. Set -c/--class.")
+
+    return [y_trues], [y_scores]
+
+def read_paired(y_score_paths, y_true_paths):
+    """
+    Read y_true, y_score from paired files.
+    :param y_score_paths:
+    :param y_true_paths:
+    :return: y_trues, y_scores: which each are lists of vectors/columns
+    """
+    if len(y_score_paths) != len(y_true_paths):
+        raise argparse.ArgumentTypeError("Only supporting 1 input file or even number of input files.")
+    return ([np.asarray(rw.read_array(p)) for p in ps] for ps in (y_score_paths, y_true_paths))
+
+
 
 
 def ROC_plot(fpr, tpr, legend, alpha=1, small_legend=False):
@@ -47,7 +112,9 @@ def ROC_plot(fpr, tpr, legend, alpha=1, small_legend=False):
     :param fpr: false positive rates or list of them
     :param tpr: true positive rates or list of them
     :param legend: legend text or list of legend texts
-    :return: 
+    :param alpha:
+    :param small_legend:
+    :return:
     """
     if ar.ndim(fpr) == 1: fpr = [fpr]
     if ar.ndim(tpr) == 1: tpr = [tpr]
@@ -125,24 +192,6 @@ def ROCAUC(y_true, y_score):
     return AUC(*sci.roc_macro(y_true, y_score))
 
 
-def read(paths):
-    """
-    Read y_true, y_score from file(s).
-    :param paths: one path or an even number of paths where the first half are y_true and rest are y_score.
-    Every pair will then be their own curve
-    :return: y_trues, y_scores: which each are lists of vectors/columns
-    """
-    arrays = [rw.read_array(p) for p in paths]
-    if len(arrays) == 1:
-        return [[np.asarray(panda.guess_col(arrays[0], options))] 
-                for options in (['y_true', 'true', 0], ['y_score', 'score', 1])]
-    elif len(arrays) % 2 != 0:
-        raise argparse.ArgumentTypeError("Only supporting 1 input file or even number of input files.")
-    else:
-        arrays = [np.asarray(a) for a in arrays]
-        return arrays[:len(arrays)//2], arrays[len(arrays)//2:]
-
-
 def mask(arrays, masks):
     """
     mask rows in arrays
@@ -156,7 +205,7 @@ def mask(arrays, masks):
 
 
 def main(args):
-    y_trues, y_scores = read(args.path)
+    y_trues, y_scores = _read(args.path, args.delimiter, args.header, args.y_score, args.y_true)
     
     # mask rows if mask(s) given
     if args.mask is not None:
