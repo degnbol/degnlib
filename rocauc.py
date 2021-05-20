@@ -13,7 +13,7 @@ def get_parser():
     parser = argparse.ArgumentParser(
         description="Plot ROC curve and get AUC.")
     parser.add_argument("path", nargs="+", 
-                        help="Single file with a score and classification column or an even number of files "
+                        help="Single file with a score and classification column OR a list of tables if -p, -c or -H is given OR an even number of files "
                              "where the first files half of files have scores for different curves "
                              "and the last half the corresponding classifications.")
     parser.add_argument("-p", "--score", dest="y_score", help="Column name for prediction score. Only required for single infile with multiple float and bool columns.")
@@ -40,8 +40,9 @@ def get_args():
     args = get_parser().parse_args()
     if len(args.path) > 1:
         if len(args.legend) == 1:
+            # duplicate single legend
             args.legend = [args.legend[0] for _ in range(len(args.path) // 2)]
-        elif len(args.legend) * 2 != len(args.path):
+        elif len(args.legend) != len(args.path) and len(args.legend) * 2 != len(args.path):
             raise argparse.ArgumentTypeError("Incorrect number of legend texts or paths")
 
     if args.y_score is not None or args.y_true is not None: args.header = True
@@ -50,7 +51,16 @@ def get_args():
 
 
 def _read(paths, delimiter, header, y_score_col=None, y_true_col=None):
-    if len(paths) == 1: return read_table(paths[0], delimiter, header, y_score_col, y_true_col)
+    """
+
+    :param paths:
+    :param delimiter:
+    :param header:
+    :param y_score_col:
+    :param y_true_col:
+    :return: y_trues, y_scores: which each are lists of vectors/columns
+    """
+    if len(paths) == 1 or header: return zip(*(read_table(p, delimiter, header, y_score_col, y_true_col) for p in paths))
     return read_paired(paths[:len(paths)//2], paths[len(paths)//2:])
 
 def read_table(path, delimiter, header, y_score_col=None, y_true_col=None):
@@ -62,7 +72,7 @@ def read_table(path, delimiter, header, y_score_col=None, y_true_col=None):
         :param header: bool has header
         :param y_score_col:
         :param y_true_col:
-        :return: y_trues, y_scores: which each are lists of vectors/columns
+        :return: y_trues, y_scores
         """
     df = pd.read_table(path, sep=delimiter, header=0 if header else None)
 
@@ -90,7 +100,7 @@ def read_table(path, delimiter, header, y_score_col=None, y_true_col=None):
             y_trues = df.loc[:, np.nonzero(int == df.dtypes)[0][0]]
         else: raise argparse.ArgumentTypeError("Single bool or int column not detected for y_trues. Set -c/--class.")
 
-    return [y_trues], [y_scores]
+    return y_trues, y_scores
 
 def read_paired(y_score_paths, y_true_paths):
     """
