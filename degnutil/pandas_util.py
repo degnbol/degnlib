@@ -153,6 +153,22 @@ def col(table, column):
     except KeyError: return table.iloc[:, int(column)]
 
 
+def colID2name(df, ids):
+    """
+    Get column name(s) given either column names or integer column index
+    :param df:
+    :return:
+    """
+    if np.isscalar(ids): return colID2name(df, [ids])[0]
+    ids = list(ids)
+    for i, _id in enumerate(ids):
+        if _id not in df:
+            try: ids[i] = df.columns[int(_id)]
+            except (ValueError, IndexError):
+                raise IndexError(f"{_id} not a column in dataframe.")
+    return ids
+
+
 def guess_col(table, column_options):
     """
     Get a column from a table flexibly.

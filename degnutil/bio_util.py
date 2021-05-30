@@ -280,7 +280,7 @@ def yield_deparsed_seqs(record, fieldsep=" ", kvsep="="):
     if isinstance(record, SeqRecord): record = [record]
     for seq in record:
         seq.description = seq.id
-        annotation_string = fieldsep.join("{}{}{}".format(k,kvsep,v) for k,v in seq.annotations.items())
+        annotation_string = fieldsep.join(f"{k}{kvsep}{v}" for k,v in seq.annotations.items())
         if annotation_string != "": seq.description += fieldsep + annotation_string
         yield seq
         
