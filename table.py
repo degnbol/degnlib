@@ -2,7 +2,7 @@
 import argparse
 from degnutil import argument_parsing as argue
 
-from subfunctions import table_replace, table_2D, table_fasta, table_dense, table_excel
+from subfunctions import table_replace, table_2D, table_fasta, table_dense, table_excel, table_row_length
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Collection of small scripts for table files.")
@@ -12,6 +12,7 @@ def get_parser():
     subparsers.add_parser("2D", parents=[table_2D.get_parser()], add_help=False).set_defaults(function=table_2D.main)
     subparsers.add_parser("fasta", parents=[table_fasta.get_parser()], add_help=False).set_defaults(function=table_fasta.main)
     subparsers.add_parser("excel", parents=[table_excel.get_parser()], add_help=False).set_defaults(function=table_excel.main)
+    subparsers.add_parser("row-length", parents=[table_row_length.get_parser()], add_help=False).set_defaults(function=table_row_length.main)
 
     return parser
 
