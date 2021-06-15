@@ -3,7 +3,6 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_integer_dtype
 import re
-import csv
 
 """
 This script is for utilities related to pandas tables.

@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 import argparse
-import logging
-
 import pandas as pd
 from degnutil import argument_parsing as argue, bio_util as bio, pandas_util as panda
 from Bio.File import as_handle
