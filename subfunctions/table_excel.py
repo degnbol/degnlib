@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import logging
+
 from degnutil import string_util as st
 import pandas as pd
 from xlsxwriter.table import Table
@@ -212,9 +214,10 @@ def read_file(fname):
         if fname.endswith('.txt'): return Path(fname).read_text().splitlines()
         if fname == '-': return pd.read_table(sys.stdin, sep='\t')
     except:
-        warn("Problem reading {}".format(fname))
+        warn(f"Problem reading {fname}")
         raise
-    raise NotImplementedError("Unknown file format.")
+    logging.warning(f"Unknown file format of {fname}, assuming text.")
+    return Path(fname).read_text().splitlines()
 
 
 def read(string):
