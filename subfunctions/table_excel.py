@@ -361,7 +361,7 @@ def main(args):
 
                     if args.cond_row:
                         idx = infile.eval(args.cond_row)
-                        # todo
+                        # TODO
 
             if args.autofit:
                 tables = [tpc[0] for tpc in tpcs if type(tpc[0]) == pd.DataFrame]
