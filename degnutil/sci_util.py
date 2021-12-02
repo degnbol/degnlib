@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.stats import truncnorm
 from sklearn.utils.extmath import stable_cumsum
-from sklearn.metrics.ranking import roc_curve, precision_recall_curve
+from sklearn.metrics import roc_curve, precision_recall_curve
 from scipy.integrate.odepack import ODEintWarning
 from scipy import interp
 import warnings
