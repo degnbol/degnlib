@@ -181,7 +181,7 @@ def parse_args(args):
     if len(args.sheet) == 1:
         args.sheet = [args.sheet[0] for _ in args.infile]
     else:
-        assert len(args.sheet) == len(args.infile)
+        assert len(args.sheet) == len(args.infile), f"{len(args.sheet)} != {len(args.infile)}"
 
     if args.criteria is not None and not args.format:
         raise NotImplementedError("Use -f/--format when filtering.")
