@@ -153,7 +153,7 @@ Worksheet._write_url = _write_url
 
 def get_parser():
     parser = argparse.ArgumentParser(description="Convert table file(s) into an excel file.")
-    parser.add_argument('infile', nargs="*", default=[], help="Table(s) or text file(s).")
+    parser.add_argument('infile', nargs="*", default=[], help="Table(s) or text file(s). .tsv, .csv, .txt, .tsv.gz or .csv.gz.")
     parser.add_argument('-o', '--out', dest='outfile', required=True, help="Specify outfile. Using stdout fails.")
     parser.add_argument("-s", "--sheet", default=["Sheet1"], nargs="+",
                         help="Sheet name(s) for each infile. If sheet names are repeated then tables are concatenated in the same sheet.")
@@ -209,8 +209,8 @@ def read_file(fname):
     """
     if fname is None or fname == '' or pd.isna(fname): return None
     try:
-        if fname.endswith('.tsv'): return pd.read_table(fname)
-        if fname.endswith('.csv'): return pd.read_csv(fname)
+        if fname.endswith('.tsv') or fname.endswith('.tsv.gz'): return pd.read_table(fname)
+        if fname.endswith('.csv') or fname.endswith('.csv.gz'): return pd.read_csv(fname)
         if fname.endswith('.txt'): return Path(fname).read_text().splitlines()
         if fname == '-': return pd.read_table(sys.stdin, sep='\t')
     except:
