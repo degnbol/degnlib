@@ -20,7 +20,7 @@ def get_parser():
     parser.add_argument("-c", "--class", dest="y_true", help="Column name for boolean classification. Only required for single infile with multiple float and bool columns.")
     argue.delimiter_tab(parser)
     parser.add_argument("-H", "--header", action="store_true", help="Set flag to indicate the table has a header. Not needed if -p/--score or -c/--class is given.")
-    parser.add_argument("-o", "--outfile", help="Save plot to file (default is printing to screen).")
+    parser.add_argument("-o", "--outfile", help="Save plot to file. Default is printing to screen. Set to /dev/null to not print.")
     parser.add_argument("-t", "--title", default="ROC")
     parser.add_argument("-l", "--legend", default=[''], nargs="*",
                         help="Legend text for each curve. "
@@ -236,7 +236,8 @@ def main(args):
         else: legends += [(legend + " " + l).strip() for l in ["neg", "pos", "abs"]]
         
     for fpr, tpr in zip(fprs, tprs): print(AUC(fpr, tpr))
-    plot(fprs, tprs, legends, args.title, args.outfile, args.size, args.transparency, args.small_legend)
+    if args.outfile != "/dev/null":
+        plot(fprs, tprs, legends, args.title, args.outfile, args.size, args.transparency, args.small_legend)
 
 
 if __name__ == '__main__':
