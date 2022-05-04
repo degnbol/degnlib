@@ -10,16 +10,15 @@ import sys
 import time
 import py4cytoscape as p4c
 
-for attempt in range(5):
+for attempt in range(50):
     try:
         p4c.cytoscape_ping()
-    except ConnectionError:
-        print("Cytoscape not ready")
-        time.sleep(1)
+    except:
+        time.sleep(5)
         continue
     else:
         break
-    print("Cytoscape never ready")
+    print("Cytoscape not ready")
     exit(1)
 
 for infile in sys.argv[1:]:
