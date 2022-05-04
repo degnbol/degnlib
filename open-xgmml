@@ -1,0 +1,4 @@
+#!/usr/bin/env zsh
+# gives focus to cyto
+open /Applications/Cytoscape_v*/Cytoscape.app
+opening/open-xgmml.py $1
