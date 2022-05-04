@@ -8,5 +8,5 @@
 # USE: ./open-xgmml INFILE.xgmml
 import sys
 import py4cytoscape as p4c
-infile = sys.argv[1]
-p4c.import_network_from_file(infile)
+for infile in sys.argv[1:]:
+    p4c.import_network_from_file(infile)
