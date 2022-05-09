@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+# a concat alternative to mlr-cat that allows for tables having imperfect 
+# overlap in column names.
+# USE: ./pd-cat INFILE.tsv [INFILE2.tsv ...] > OUTFILE.tsv
+import pandas as pd
+import sys
+dfs = [pd.read_table(fname) for fname in sys.argv[1:]]
+pd.concat(dfs).to_csv(sys.stdout, sep="\t", index=False)
+
