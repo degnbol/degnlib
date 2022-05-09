@@ -4,6 +4,8 @@
 # USE: ./pd-cat INFILE.tsv [INFILE2.tsv ...] > OUTFILE.tsv
 import pandas as pd
 import sys
-dfs = [pd.read_table(fname) for fname in sys.argv[1:]]
+# read everything as string to make sure no changes happen to the fields, 
+# e.g. int -> float for having NaN in column.
+dfs = [pd.read_table(fname, dtype=str) for fname in sys.argv[1:]]
 pd.concat(dfs).to_csv(sys.stdout, sep="\t", index=False)
 
