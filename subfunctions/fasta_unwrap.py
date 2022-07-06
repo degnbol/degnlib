@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import argparse
 from degnutil import argument_parsing as argue, bio_util as bio
-    
 from Bio import SeqIO
 from Bio.File import as_handle
 
