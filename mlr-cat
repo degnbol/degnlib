@@ -1,8 +1,0 @@
-#!/usr/bin/env zsh
-# using mlr to cat tsv tables. The reorder is key, mlr cat doesn't reorder columns to make a cat work.
-# USE: ./mlr-cat INFILE.tsv [INFILE2.tsv ...] > OUTFILE.tsv
-
-# Get all header names from all files.
-cols=`head -n1 $@ | grep -v '^$' | grep -v '^=' | tr '\t' '\n' | mlr --tsv --hi --ho uniq -a | tr '\n' ','`
-mlr --tsv reorder -f $cols $@ # STDOUT
-
