@@ -1,0 +1,12 @@
+#!/usr/bin/env zsh
+# See the unique values in each column of a .tsv file.
+# USE: mlr-uniqs INFILE.tsv | le
+i=0
+head -n1 $1 | tr '\t' '\n' | while read field; do
+    mlr -t uniq -f $field $1 > col-${(l:6::0:)i}.tmp
+    let i++
+done
+
+paste col-*.tmp # STDOUT
+rm col-*.tmp
+
