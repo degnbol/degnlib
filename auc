@@ -13,7 +13,7 @@ def get_parser():
             Writes table to stdout with additional columns. Naming follows mlr 
             pattern with underscore separator, e.g. class_score_AUC, 
             class_score_AUC_macro, class_0...""")
-    parser.add_argument("infiles", nargs="+", help="Table with at least a score and class column. Multiple infiles will be concatenated.")
+    parser.add_argument("infiles", nargs="*", help="Table with at least a score and class column. Multiple infiles will be concatenated.")
     parser.add_argument("-p", "--score", nargs='+', dest="score_cols", default=["pred"], help="Column name(s) for prediction score(s).")
     parser.add_argument("-c", "--class", dest="class_col", default="label", help="Column name for classification. Either two classes, or provide -t/--thres or -m/--multi.")
     parser.add_argument("-g", "--group", help="Group by this column.")
