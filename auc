@@ -11,12 +11,10 @@ from degnutil import argument_parsing as argue, input_output as io
 def get_parser():
     parser = argparse.ArgumentParser(description="""Calculate AUC. Intended to 
             work as a mlr stats2 function. Table given as stdin or first arg. 
-            Writes table to stdout with additional columns. Naming follows mlr 
-            pattern with underscore separator, e.g.
-            class_score_AUC, class_score_AUC_macro, class_0...""")
+            Writes table to stdout.""")
     parser.add_argument("infiles", nargs="*", help="Table with at least a score and class column. Multiple infiles will be concatenated.")
-    parser.add_argument("-p", "--score", nargs='+', dest="score_cols", default=["pred"], help="Column name(s) for prediction score(s).")
     parser.add_argument("-c", "--class", dest="class_col", default="label", help="Column name for classification. Either two classes, or provide -t/--thres or -m/--multi.")
+    parser.add_argument("-p", "--score", nargs='+', dest="score_cols", default=["pred"], help="Column name(s) for prediction score(s).")
     parser.add_argument("-g", "--group", help="Group by this column.")
     parser.add_argument("-G", "--group2", action="store_true", help="Scoring thresholds relevant to -b/--best, -a/--accuracy and -C/--confusion are NOT calculated per -g/--group by default, set this flag to do so.")
     parser.add_argument("-t", "--thres", nargs="+", type=float, help="Threshold(s) if class is ordinal, e.g. 0.5 for a float or 50 if percentage.")
@@ -35,6 +33,14 @@ def get_parser():
     parser.add_argument("-a", "--accuracy", nargs="*", help="Add columns with accuracy for given scoring threshold(s), as numeric value, J/Youden, acc(uracy) or as flag to use thresholds from -b/--best.")
     parser.add_argument("-C", "--confusion", nargs="*", help="Add columns with confusion for given scoring threshold(s), as numeric value, J/Youden, acc(uracy) or as flag to use thresholds from -b/--best.")
     argue.delimiter_tab(parser)
+    
+    styles = parser.add_argument_group("Header styling",
+            """Default naming examples: "class score AUC", "class score AUC_macro", "class 0"...""")
+    styles.add_argument("-D", "--header-sep", default=" ", help="Separator between text elements in output column naming.")
+    styles.add_argument("-H", "--header-minimal", action="store_true", help="Don't write class or score names to header, except if there are multiple.")
+    styles.add_argument("--header-thres", default="T", help="String to represent threshold.")
+    styles.add_argument("--header-acc", default="A", help="String to represent accuracy.")
+
     return parser
 
 def accuracy(y_true, y_score, threshold):
@@ -130,6 +136,26 @@ def main(args):
     else:
         argparse.ArgumentTypeError("-t/--thres or -m/--multi must be given if not boolean classes.")
     
+    # header styling
+    nameT = args.header_thres
+    
+    def nameC(c):
+        if args.header_minimal:
+            return c.removeprefix(class_col).lstrip(args.header_sep)
+        return c
+    
+    def nameS(s):
+        if args.header_minimal and len(score_cols) == 1:
+            return ""
+        return s
+    
+    def join(*vs):
+        "Join function for the column names."
+        # allow numbers
+        vs = map(str, vs)
+        # ignore empty string (but None and 0 would be printed)
+        return args.header_sep.join([v for v in vs if v])
+    
     if args.best is not None:
         if args.best == []: args.best = ["J"]
         else:
@@ -150,7 +176,7 @@ def main(args):
         class_cols = []
         for thres in args.thres:
             if int(thres) == thres: thres = int(thres)
-            class_col = args.class_col + f"_thres_{thres}"
+            class_col = join(args.class_col, nameT, thres)
             class_cols.append(class_col)
             df[class_col] = (df[args.class_col] > thres).astype(int)
     else:
@@ -158,35 +184,31 @@ def main(args):
     
     if args.group: dfg = df.groupby(args.group)
     def apply(grouped, f):
-        return dfg.apply(f) if grouped else [f(df)]
+        return dfg.apply(f) if grouped else f(df)
     
     out = {}
     
     for class_col in class_cols:
         if args.count:
             for klass in set(df[class_col]):
-                new_col = f"{class_col}_{klass}"
                 f = lambda g: sum(g[class_col] == klass)
-                out[new_col] = apply(args.group, f)
+                out[join(nameC(class_col), klass)] = apply(args.group, f)
         
         for score_col in score_cols:
             for func_name in func_names:
-                new_col = f"{class_col}_{score_col}_{func_name}"
                 f = lambda g: nanfunc(func_name, g[class_col], g[score_col])
-                out[new_col] = apply(args.group, f)
+                out[join(nameC(class_col), nameS(score_col), func_name)] = apply(args.group, f)
             
             if args.best:
                 for best_def in args.best:
-                    new_col = f"{class_col}_{score_col}_{best_def}_thres"
                     f = lambda g: nanfunc(func_name, g[class_col], g[score_col])
-                    out[new_col] = apply(args.group2, f)
+                    out[join(nameC(class_col), nameS(score_col), best_def, nameT)] = apply(args.group2, f)
             
             if args.accuracy:
                 for thres_def in args.accuracy:
                     # NOTE how we consider both args.group and args.group2.
                     # args.group decides if we are calculating the accuracy on each group,
                     # and args.group2 decides if we are calculating the scoring threshold on each group.
-                    new_col = f"{class_col}_{score_col}_{thres_def}_thres_acc"
                     try:
                         score_thres = float(thres_def)
                     except ValueError:
@@ -198,14 +220,13 @@ def main(args):
                                     nanfunc(thres_def, g[class_col], g[score_col]))
                     else:
                         f = lambda g: accuracy(g[class_col], g[score_col], score_thres)
-                    out[new_col] = apply(args.group, f)
+                    out[join(nameC(class_col), nameS(score_col), thres_def, nameT, args.header_acc)] = apply(args.group, f)
             
             if args.confusion:
                 for thres_def in args.confusion:
                     # NOTE how we consider both args.group and args.group2.
                     # args.group decides if we are calculating the confusion on each group,
                     # and args.group2 decides if we are calculating the scoring threshold on each group.
-                    new_cols = [f"{class_col}_{score_col}_{thres_def}_{cell}" for cell in ["TN", "FP", "FN", "TP"]]
                     try:
                         score_thres = float(thres_def)
                     except ValueError:
@@ -217,10 +238,22 @@ def main(args):
                                     nanfunc(thres_def, g[class_col], g[score_col]))
                     else:
                         f = lambda g: confusion(g[class_col], g[score_col], score_thres)
-                    out.update(zip(new_cols, zip(*apply(args.group, f))))
+                    confus = apply(args.group, f)
+                    # if grouped, it will be a series where each element is a list,
+                    # so we reshape to combine the nth element of each list.
+                    # If we were to built a df instead of a dict,
+                    # then the same result can be done with
+                    # out[new_cols] = pd.DataFrame.from_records(confus)
+                    if args.group: confus = zip(*confus)
+                    new_cols = [join(nameC(class_col), nameS(score_col), thres_def, cell) for cell in ["TN", "FP", "FN", "TP"]]
+                    out.update(zip(new_cols, confus))
     
-    out = pd.DataFrame(out)
-    if args.group: out = out.reset_index()
+    if args.group:
+        out = pd.DataFrame(out).reset_index()
+    else:
+        # when all elements are scalar, pandas requires an index specified
+        out = pd.DataFrame(out, index=[0])
+    
     out.to_csv(sys.stdout, sep=args.delimiter, index=False)
 
 if __name__ == '__main__':
