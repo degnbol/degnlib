@@ -2,6 +2,7 @@
 # coding=utf-8
 import sys
 from os.path import isfile
+import re
 import numpy as np
 import argparse
 import pandas as pd
@@ -40,8 +41,8 @@ def get_parser():
             """Default naming examples: "class score AUC", "class score AUC_macro", "class 0"...""")
     styles.add_argument("-D", "--header-sep", default=" ", help="Separator between text elements in output column naming.")
     styles.add_argument("-H", "--header-minimal", action="store_true", help="Don't write class or score names to header, except if there are multiple.")
-    styles.add_argument("--header-thres", default="T", help="String to represent threshold.")
-    styles.add_argument("--header-acc", default="A", help="String to represent accuracy.")
+    styles.add_argument("-T", "--header-thres", default="thres", help="String to represent threshold.")
+    styles.add_argument("-A", "--header-acc", default="acc", help="String to represent accuracy.")
     
     return parser
 
@@ -59,12 +60,44 @@ def confusion(y_true, y_score, threshold):
     else: labels = None
     return confusion_matrix(y_true, y_score, labels=labels).ravel()
 
-def confusionExpr(y_true, y_score, expr):
+# extended support to other terms:
+# https://en.wikipedia.org/wiki/Sensitivity_and_specificity
+confusTerms = dict(
+        P="TP+FP",
+        N="TN+FN",
+        TPR="TP/(TP+FN)",
+        TNR="TN/(TN+FP)",
+        PPV="TP/(TP+FP)",
+        NPV="TN/(TN+FN)",
+        FNR="FN/(FN+TP)",
+        FPR="FP/(FP+TN)",
+        FDR="FP/(FP+TP)",
+        FOR="FN/(FN+TN)",
+        TS="TP/(TP+FN+FP)",
+        ACC="(TP+TN)/(TP+TN+FP+FN)",
+        F1="2*TP/(2*TP+FP+FN)")
+confusTerms["SENS"] = confusTerms["SENSITIVITY"] = confusTerms["RECALL"] = confusTerms["TPR"]
+confusTerms["SPEC"] = confusTerms["SPECIFICITY"] = confusTerms["TNR"]
+confusTerms["PREC"] = confusTerms["PRECISION"] = confusTerms["PPV"]
+# add parens so math will work in all cases.
+confusTerms = {k: f"({v})" for k, v in confusTerms.items()}
+
+def confusionExpr(string):
+    """
+    Get a function(TN, FP, FN, TP) given an expression with these terms or 
+    any terms from confusTerms.
+    """
+    # \w+ also matches numbers, so F1 is matched and numbers are passed through 
+    # since there is no entry in the dict.
+    return re.sub('\w+', lambda m: confusTerms.get(m.group().upper(), m.group()), string)
+
+def confusionEval(y_true, y_score, expr):
     """
     Calculate a custom expression that is a function of TN, FP, FN, TP.
     -expr: string expression, e.g. "TP-FP".
     """
-    f = lambda TN, FP, FN, TP: eval(expr.upper())
+    expr = confusionExpr(expr)
+    f = lambda TN, FP, FN, TP: eval(expr)
     _, _, thresholds = ROC(y_true, y_score)
     confus = [confusion(y_true, y_score, thres) for thres in thresholds]
     return [f(*c) for c in confus], thresholds
@@ -108,7 +141,7 @@ def maxConfusionThres(y_true, y_score, expr):
     which is a function of some combination of TN, FP, FN, and TP.
     -expr: function, e.g. lambda TN, FP, FN, TP: ...
     """
-    metrics, thresholds = confusionExpr(y_true, y_score, expr)
+    metrics, thresholds = confusionEval(y_true, y_score, expr)
     return thresholds[np.argmax(metrics)]
     
     
@@ -123,13 +156,30 @@ AUC_abs        = lambda t, s: auc(abs(t), abs(s)),
 AUC_pos        = lambda t, s: auc(t > 0, s),
 AUC_neg        = lambda t, s: auc(t < 0, -s),
 J              = maxYoudenThres,
-acc            = maxAccThres
 )
 
 def nanfunc(func_name, y_true, y_score):
     try: return name2func[func_name](y_true, y_score)
     except ValueError: return np.nan
 
+
+def parseFuncArg(arg, default=["J"]):
+    """
+    For interpreting function name(s) given in -b, -a and -C.
+    """
+    if arg == []: return default # assuming default is found in name2func
+    for func_name in arg:
+        if func_name.capitalize() in ["J", "Youden"]:
+            # allow the style given in arg
+            name2func[func_name] = maxYoudenThres
+        elif func_name.lower() in ["acc", "accuracy"]:
+            # allow the style given in arg
+            name2func[func_name] = maxAccThres
+        else:
+            # assume expression of TN, FP, FN and/or TP.
+            # If it was a typo there will be some error from unrecognized variable when called.
+            name2func[func_name] = lambda t, s: maxConfusionThres(t, s, func_name)
+    return arg
 
 def main(args):
     # check args
@@ -185,22 +235,10 @@ def main(args):
         if n_classes != 2:
             args.best = None
             sys.stderr.write("-b/--best ignored. Not implemented for multi-class.\n")
-        elif args.best == []:
-            args.best = ["J"]
         else:
-            for func_name in args.best:
-                if func_name.capitalize() in ["J", "Youden"]: func_name = "J"
-                elif func_name.lower() in ["acc", "accuracy"]: func_name = "acc"
-                else:
-                    # assume expression of TN, FP, FN and/or TP.
-                    # If it was a typo there will be some error from unrecognized variable when called.
-                    name2func[func_name] = lambda t, s: maxConfusionThres(t, s, func_name)
-    
-    # defaults
-    if args.accuracy == []:
-        args.accuracy = args.best if args.best else ["J"]
-    if args.confusion == []:
-        args.confusion = args.best if args.best else ["J"]
+            args.best = parseFuncArg(args.best)
+    args.accuracy  = parseFuncArg(args.accuracy,  args.best if args.best else ["J"])
+    args.confusion = parseFuncArg(args.confusion, args.best if args.best else ["J"])
     
     # potentially make thresholded columns
     if args.thres:
