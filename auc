@@ -39,7 +39,7 @@ def get_parser():
     
     styles = parser.add_argument_group("Header styling",
             """Default naming examples: "class score AUC", "class score AUC_macro", "class 0"...""")
-    styles.add_argument("-D", "--header-sep", default=" ", help="Separator between text elements in output column naming.")
+    styles.add_argument("-D", "--header-sep", default="_", help="Separator between text elements in output column naming.")
     styles.add_argument("-H", "--header-minimal", action="store_true", help="Don't write class or score names to header, except if there are multiple.")
     styles.add_argument("-T", "--header-thres", default="thres", help="String to represent threshold.")
     styles.add_argument("-A", "--header-acc", default="acc", help="String to represent accuracy.")
@@ -75,7 +75,8 @@ confusTerms = dict(
         FOR="FN/(FN+TN)",
         TS="TP/(TP+FN+FP)",
         ACC="(TP+TN)/(TP+TN+FP+FN)",
-        F1="2*TP/(2*TP+FP+FN)")
+        F1="2*TP/(2*TP+FP+FN)",
+        J="TP/(TP+FN)-FP/(FP+TN)")
 confusTerms["SENS"] = confusTerms["SENSITIVITY"] = confusTerms["RECALL"] = confusTerms["TPR"]
 confusTerms["SPEC"] = confusTerms["SPECIFICITY"] = confusTerms["TNR"]
 confusTerms["PREC"] = confusTerms["PRECISION"] = confusTerms["PPV"]
@@ -167,7 +168,8 @@ def parseFuncArg(arg, default=["J"]):
     """
     For interpreting function name(s) given in -b, -a and -C.
     """
-    if arg == []: return default # assuming default is found in name2func
+    if arg is None: return None
+    elif arg == []: return default # assuming default is found in name2func
     for func_name in arg:
         if func_name.capitalize() in ["J", "Youden"]:
             # allow the style given in arg
