@@ -184,17 +184,18 @@ def inoutfile(parser, help="An input file and an output file."):
     parser.add_argument('inoutfile', nargs='*', default=[sys.stdin, sys.stdout], help=help)
 
 def parse_inoutfile(args):
-    """
-    BUG: It seems if the second arg is a symlink somehow we end up overwriting the first arg.
-    """
     if len(args.inoutfile) > 2:
         raise argparse.ArgumentTypeError("Expected 2 or less in and out files.")
     if len(args.inoutfile) == 1:
-        # is the one provided in/out an in or an out?
-        if io.is_reading_from_pipe():
-            args.inoutfile = [sys.stdin, args.inoutfile[0]]
-        else:
-            args.inoutfile = [args.inoutfile[0], sys.stdout]
+        # in earlier versions we check pipe to decide if arg is in or oufile,
+        # however this fails in some edge cases, e.g. if this subfunction is 
+        # not given a stdin pipe, but it is a command in a shell script that 
+        # receives stdin pipe. There was apparently also an issue with symlink. 
+        # The solution is to realize that we never really wanna write an 
+        # outfile name as a singular arg since the whole point of being able to 
+        # write outfile arg here is to do things like FILENAME{before,after} 
+        # which can't be done with a single outfile arg.
+        args.inoutfile = [args.inoutfile[0], sys.stdout]
         
     # replace "-"
     if args.inoutfile[0] == "-": args.inoutfile[0] = sys.stdin
