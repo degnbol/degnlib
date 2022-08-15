@@ -203,14 +203,14 @@ def main(args):
     # check data and data dependent args
     n_classes = len(df[args.class_col].unique())
     if n_classes == 1:
-        argparse.ArgumentTypeError(f"Only one class in \"{args.class_col}\".")
+        raise argparse.ArgumentTypeError(f"Only one class in \"{args.class_col}\".")
     elif n_classes == 2 or args.thres is not None:
         n_classes = 2 # for the check in args.best.
         func_names = ["AUC"]
     elif args.multi:
         func_names = ["AUC_"+m for m in args.multi]
     else:
-        argparse.ArgumentTypeError("-t/--thres or -m/--multi must be given if not boolean classes.")
+        raise argparse.ArgumentTypeError("-t/--thres or -m/--multi must be given if not boolean classes.")
     
     # header styling
     nameT = args.header_thres
