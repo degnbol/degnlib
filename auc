@@ -76,7 +76,7 @@ confusTerms = dict(
         TS="TP/(TP+FN+FP)",
         ACC="(TP+TN)/(TP+TN+FP+FN)",
         F1="2*TP/(2*TP+FP+FN)",
-        J="TP/(TP+FN)-FP/(FP+TN)")
+        J="TP/(TP+FN)-FP/(FP+TN)") # TPR - FPR
 confusTerms["SENS"] = confusTerms["SENSITIVITY"] = confusTerms["RECALL"] = confusTerms["TPR"]
 confusTerms["SPEC"] = confusTerms["SPECIFICITY"] = confusTerms["TNR"]
 confusTerms["PREC"] = confusTerms["PRECISION"] = confusTerms["PPV"]
