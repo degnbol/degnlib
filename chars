@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# split stdin into each character.
+# E.g. echo "hej" | chars
+# h
+# e
+# j
+od -cvAn | tr ' ' '\n' | sed '/^$/d'
