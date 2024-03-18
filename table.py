@@ -4,7 +4,7 @@ from degnutil import argument_parsing as argue
 
 from subfunctions import table_replace, table_2D, table_fasta, table_dense, table_excel, table_row_length
 
-def get_parser():
+def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Collection of small scripts for table files.")
     subparsers = argue.subparser_group(parser)
     subparsers.add_parser("replace", parents=[table_replace.get_parser()], add_help=False).set_defaults(function=table_replace.main)
