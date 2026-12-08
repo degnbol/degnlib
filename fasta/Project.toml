@@ -1,0 +1,7 @@
+[deps]
+ArgParse = "c7e460c6-2fb9-53a9-8c5b-16f535851c63"
+DegnLib = "99de7f40-cf67-4227-841c-e8ec63ba76f0"
+DelimitedFiles = "8bb1440f-4735-579b-a4ab-409b98df4dab"
+
+[sources]
+DegnLib = {path = "../DegnLib.jl"}

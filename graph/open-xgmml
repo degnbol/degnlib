@@ -1,0 +1,6 @@
+#!/usr/bin/env zsh
+# gives focus to cyto
+open /Applications/Cytoscape_v*/Cytoscape.app
+# cyto will send connection refuse messages to stderr, 
+# so we send our less verbose messages to stdout
+${0:A:h}/open-xgmml.py "$@" 2> /dev/null

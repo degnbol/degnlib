@@ -1,0 +1,23 @@
+#compdef alignment.py fasta.py graph.py hmmer.py motif.py pdbx.py selex.py table.py text.py
+# Completion for the degnlib dispatchers (`<domain>.py VERB [ARGS...]`, see dispatch.py).
+# First argument: the verbs that `<domain>.py --list` prints, with descriptions.
+# Later arguments: for a Python tool, options parsed from its --help; else files.
+
+local cmd=${commands[$words[1]]:-$words[1]} line tool
+local -a fields verbs
+
+$cmd --list 2>/dev/null | while IFS= read -r line; do
+    fields=("${(@ps:\t:)line}")
+    verbs+=("${fields[1]//:/\\:}:${fields[2]}")
+    [[ $fields[1] == ${words[2]//_/-} ]] && tool=$fields[3]
+done
+
+if (( CURRENT == 2 )); then
+    _describe -t verbs verb verbs
+elif [[ $tool == *.py ]]; then
+    words=($tool "${(@)words[3,-1]}")
+    (( CURRENT-- ))
+    _gnu_generic
+else
+    _files
+fi

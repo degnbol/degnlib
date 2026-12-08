@@ -9,3 +9,8 @@ Thumbs.db
 Icon*
 .cache
 .Rhistory
+
+# Environments (uv and Julia)
+.venv/
+uv.lock
+Manifest.toml

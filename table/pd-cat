@@ -1,0 +1,34 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = [
+#     "pandas",
+# ]
+# ///
+# overlap in column names.
+# USE: ./pd-cat [-n] [-N] INFILE.tsv [INFILE2.tsv ...] > OUTFILE.tsv
+import argparse
+import pandas as pd
+import sys
+
+parser = argparse.ArgumentParser(
+        description="A concat alternative to mlr-cat that allows for tables having imperfect.")
+parser.add_argument("infiles", nargs="+")
+parser.add_argument("-n", "--number", action="store_true")
+parser.add_argument("-N", "--filename", action="store_true")
+
+args = parser.parse_args()
+
+# read everything as string to make sure no changes happen to the fields, 
+# e.g. int -> float for having NaN in column.
+dfs = [pd.read_table(fname, dtype=str) for fname in args.infiles]
+
+if args.number:
+    for i, df in enumerate(dfs):
+        df["Filenumber"] = i
+
+if args.filename:
+    for fname, df in zip(args.infiles, dfs):
+        df["Filename"] = fname
+
+pd.concat(dfs).to_csv(sys.stdout, sep="\t", index=False)
+
