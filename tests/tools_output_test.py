@@ -58,6 +58,11 @@ def run(tool: str, *args: str) -> str:
             ["-H", "-i", "-s", "consloc.fa", "consloc.tsv"],
             "consloc_noins.out.tsv",
         ),
+        (
+            "alignment/alignment_consensus_location.py",
+            ["-s", "consloc.fa", "consloc_noheader.tsv"],
+            "consloc_noheader.out.tsv",
+        ),
         ("fasta/fasta_split.py", ["-H", "-t", "split.tsv", "split.fa"], "split.out.fa"),
         ("fasta/fasta_trim_lower.py", ["-0", "origin", "trim.fa"], "trim.out.fa"),
         ("selex/selex_delete_insertions.py", ["selex.sto"], "selex.out.fa"),

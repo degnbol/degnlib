@@ -137,17 +137,16 @@ def main(args) -> None:
 
     align_locs = np.repeat(np.nan, len(table))
     table["description"] = ""
-    for row in table.itertuples():
-        loc = getattr(row, location_col)
-        idx = np.where(getattr(row, key_col) == rec_keys)[0]
+    for i_row, key, loc in zip(table.index, table[key_col], table[location_col]):
+        idx = np.where(key == rec_keys)[0]
         loc_recs = [records[i] for i in idx]
         loc_origins = [r.annotations[args.origin] for r in loc_recs]
-        align_locs[row.Index], loc_rec = aligned_location(
+        align_locs[i_row], loc_rec = aligned_location(
             loc, loc_recs, loc_origins, args.gap
         )
         # we also wish to update the key column so we can keep track of which range of a sequence the location was found in
         if loc_rec is not None:
-            table.loc[row.Index, "description"] = loc_rec.description
+            table.loc[i_row, "description"] = loc_rec.description
 
     # bool index for insertion
     insertions = np.zeros(len(consensus), dtype=bool)
