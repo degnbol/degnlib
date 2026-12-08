@@ -1,3 +1,6 @@
+from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
+
 from degnlib import string_util as st
 
 """
@@ -32,3 +35,16 @@ def test_substring() -> None:
     assert st.substring(seq, 3, -2, 0, 2) == ""
     assert st.substring(seq, -3, 7) == st.substring(seq, 0, 7)
     assert st.substring(seq, -3, 7, 0, 1) == st.substring(seq, 0, 8)
+
+
+def test_count_uppercase() -> None:
+    assert st.count_uppercase("aBc-DE.") == 3
+    assert st.count_uppercase(Seq("aBc-DE.")) == 3
+    assert st.count_uppercase(SeqRecord(Seq("aBc-DE."))) == 3
+    assert st.count_uppercase("abc") == 0
+
+
+def test_delete_lowercase() -> None:
+    assert st.delete_lowercase("aBc-DE.f") == "B-DE."
+    assert st.delete_lowercase(Seq("aBc-DE.f")) == "B-DE."
+    assert st.delete_lowercase(SeqRecord(Seq("aBc-DE.f"))) == "B-DE."

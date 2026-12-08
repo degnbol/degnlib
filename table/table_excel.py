@@ -1,9 +1,10 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "pandas",
-#     "xlsxwriter",
+#     "xlsxwriter>=3.3",
 # ]
 # [tool.uv.sources]
 # degnlib = { path = "..", editable = true }
@@ -319,7 +320,7 @@ def pd_parse_values(table):
     # Let's instead have it contain numbers if the value can be parsed as one.
     if type(table) != pd.DataFrame:
         return table
-    return table.applymap(st.parse_value)
+    return table.map(st.parse_value)
 
 
 def add_table(

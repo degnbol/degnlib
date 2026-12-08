@@ -38,5 +38,5 @@ EOF
 
 for domain in $(mlr --itsv --onidx --headerless-csv-output cut -f domain then uniq -g domain catalogue.tsv); do
     print "\n### $domain\n"
-    mlr --itsv --omd filter -s domain=$domain '$domain == @domain' then cut -f path,language,purpose catalogue.tsv
+    mlr --itsv --omd filter -s domain=$domain '$domain == @domain' then cut -f path,language,purpose,broken catalogue.tsv
 done

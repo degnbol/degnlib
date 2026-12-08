@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -38,7 +39,7 @@ def main(args) -> None:
 
     with as_handle(args.outfile, "w") as outfile:
         for seq, name in zip(seqs[1:], names[1:]):
-            bio.write("".join(np.char.asarray(list(seq))[idx]), name, outfile)
+            bio.write("".join(np.array(list(seq), dtype="U1")[idx]), name, outfile)
 
 
 if __name__ == "__main__":

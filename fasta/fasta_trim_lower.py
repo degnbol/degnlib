@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -50,15 +51,15 @@ def parse_args(args):
 
 def consensus_range_A2M(seq):
     """
-
-    :param seq: np.char.array
-    :return: range
+    Index range from the first to the last position that is not lowercase.
+    :param seq: np.ndarray of single characters of an A2M sequence
+    :return: slice that covers the consensus columns
     """
     # A2M format shows consensus in uppercase and pushes anything outside out padding with '-',
     # so we use ~islower instead of isupper
-    start, end = np.where(~seq.islower())[0][[0, -1]]
-    # +1 to change end from index of last position to the stop parameter of a range
-    return range(start, end + 1)
+    start, end = np.where(~np.strings.islower(seq))[0][[0, -1]]
+    # +1 to change end from index of last position to the stop parameter of a slice
+    return slice(start, end + 1)
 
 
 def trim_lowercase(seq):
@@ -68,8 +69,8 @@ def trim_lowercase(seq):
     :param seq: string, Seq, or SeqRecord
     :return: (seq, int start)
     """
-    _range = consensus_range_A2M(np.char.asarray(list(seq)))
-    return seq[_range], _range.start
+    consensus = consensus_range_A2M(np.array(list(seq), dtype="U1"))
+    return seq[consensus], consensus.start
 
 
 def trim_lowercase_record(record, origin, fieldsep, kvsep):

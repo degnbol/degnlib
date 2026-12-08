@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -69,9 +70,9 @@ def squeeze(seq, to_upper: bool = False):
     :param to_upper: bool. Should letters be converted to uppercase if they are moved onto locations where '-' were before?
     :return: str
     """
-    seq = np.char.asarray(list(seq))
+    seq = np.array(list(seq), dtype="U1")
     try:
-        up_start, up_end = np.where(seq.isupper())[0][[0, -1]]
+        up_start, up_end = np.where(np.strings.isupper(seq))[0][[0, -1]]
     except IndexError:
         # no uppercase letters, it happens if it is e.g. the consensus sequence
         log.info("Sequence with no uppercase letters unchanged.")
@@ -82,7 +83,7 @@ def squeeze(seq, to_upper: bool = False):
     before_up[:up_start] = True
     after_up[up_end + 1 :] = True
 
-    is_low = seq.islower()
+    is_low = np.strings.islower(seq)
     low_start = seq[is_low & before_up]
     low_end = seq[is_low & after_up]
 
@@ -108,8 +109,8 @@ def squeeze(seq, to_upper: bool = False):
     seq[low_end_idx[: len(low_end)]] = low_end
 
     if to_upper:
-        seq[dash_start] = seq[dash_start].upper()
-        seq[dash_end] = seq[dash_end].upper()
+        seq[dash_start] = np.strings.upper(seq[dash_start])
+        seq[dash_end] = np.strings.upper(seq[dash_end])
 
     return "".join(seq)
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
-#     "matplotlib",
+#     "matplotlib>=3.11",
 #     "numpy",
 #     "scikit-learn",
 # ]

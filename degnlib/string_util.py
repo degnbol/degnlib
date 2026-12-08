@@ -42,12 +42,12 @@ def parse_number(v):
     """
     try:
         return parse_value(v.item())
-    except (AttributeError, ValueError):
+    except AttributeError, ValueError:
         # we need to make sure the v is str type when trying to convert to integer,
         # since it would be successfully converted if v was actually v float.
         try:
             return int(str(v))
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return float(v)
 
 
@@ -65,7 +65,7 @@ def parse_value(v):
     """
     try:
         return parse_number(v)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return v
 
 
@@ -186,7 +186,7 @@ def count_uppercase(string):
     :param string: str, Seq, or SeqRecord
     :return: int
     """
-    return sum(np.char.asarray(list(string)).isupper())
+    return sum(c.isupper() for c in string)
 
 
 def delete_lowercase(string):
@@ -195,8 +195,7 @@ def delete_lowercase(string):
     :param string: str, Seq, or SeqRecord
     :return: str
     """
-    arr = np.char.asarray(list(string))
-    return "".join(arr[~arr.islower()])
+    return "".join(c for c in string if not c.islower())
 
 
 def re_range(string):

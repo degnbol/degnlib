@@ -59,10 +59,6 @@ score = np.asarray(
 )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="sci_util.roc_curve_sign copies an old sklearn roc_curve; thresholds differ from current sklearn.",
-)
 def test_roc_curve_sign() -> None:
     fpr, tpr, thres = sci.roc_curve_sign(abs(labels), abs(score))
     _fpr2, tpr2, thres2 = roc_curve(abs(labels), abs(score))

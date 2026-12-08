@@ -191,7 +191,7 @@ def colID2name(df, ids):
         if _id not in df:
             try:
                 ids[i] = df.columns[int(_id)]
-            except (ValueError, IndexError):
+            except ValueError, IndexError:
                 raise IndexError(f"{_id} not a column in dataframe.")
     return ids
 

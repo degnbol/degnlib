@@ -6,13 +6,8 @@ from pathlib import Path
 DATA = Path(__file__).parent / "test_data"
 sys.path.insert(0, str(Path(__file__).parents[1] / "fasta"))
 import fasta_motif_align
-import pytest
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Assigns a numpy array to SeqRecord.seq, which current Biopython rejects.",
-)
 def test_align(tmp_path: Path) -> None:
     outfile = tmp_path / "small.aln.fa"
     args = [str(DATA / "small.fa"), str(outfile), "-m", str(DATA / "empPPMs.tsv")]

@@ -1,9 +1,10 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
-#     "logomaker",
-#     "matplotlib",
+#     "logomaker>=0.8",
+#     "matplotlib>=3.11",
 #     "numpy",
 #     "pandas",
 # ]

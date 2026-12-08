@@ -12,17 +12,14 @@ import pytest
 ROOT = Path(__file__).parents[1]
 # Tools without --help: they treat it as an input file and wait for Cytoscape.
 NO_HELP = {"graph/open-xgmml.py", "graph/xgmml2pdf.py"}
-BROKEN = {
-    "classify/precrecall.py": "Imports read from rocauc.py, which no longer defines it."
-}
 
 with open(ROOT / "catalogue.tsv") as f:
     PYTHON_TOOLS = [
         pytest.param(
             row["path"],
-            marks=pytest.mark.xfail(strict=True, reason=BROKEN[row["path"]]),
+            marks=pytest.mark.xfail(strict=True, reason=row["broken"]),
         )
-        if row["path"] in BROKEN
+        if row["broken"]
         else row["path"]
         for row in csv.DictReader(f, delimiter="\t")
         if row["language"] == "Python" and row["path"] not in NO_HELP

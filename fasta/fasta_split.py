@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -184,7 +185,7 @@ def main(args) -> None:
         annotations = [
             bio.get_annotation(r, table_annotation, default="") for r in records
         ]
-        if all(np.char.asarray(annotations) == ""):
+        if all(a == "" for a in annotations):
             # the annotation name from the table was no use, fallback to use id
             annotations = [bio.get_annotation(r) for r in records]
             log.info("Using record ID to map to table.")

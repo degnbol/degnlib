@@ -1,8 +1,9 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
-#     "pynput",
+#     "pynput>=1.8",
 # ]
 # [tool.uv.sources]
 # degnlib = { path = "..", editable = true }

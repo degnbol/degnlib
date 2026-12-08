@@ -142,7 +142,7 @@ def roc_curve_sign(y_true, y_score, drop_intermediate: bool = True):
         # to make sure that the curve starts at (0, 0)
         tps = np.r_[0, tps]
         fps = np.r_[0, fps]
-        thresholds = np.r_[thresholds[0] + 1, thresholds]
+        thresholds = np.r_[np.inf, thresholds]
 
     if fps[-1] <= 0:
         warnings.warn(
@@ -165,7 +165,7 @@ def roc_curve_sign(y_true, y_score, drop_intermediate: bool = True):
 
 def sign_clf_curve(y_true, y_score):
     """
-    from sklearn.metrics.ranking import _binary_clf_curve
+    from sklearn.metrics._ranking import _binary_clf_curve
     :param y_true: float 1D where sign is used
     :param y_score: float 1D
     :return: fps, tps, absolute threshold values

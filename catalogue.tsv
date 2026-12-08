@@ -1,65 +1,65 @@
-path	domain	language	purpose
-alignment/alignment_consensus_location.py	alignment	Python	Convert locations relative to unaligned sequences into locations relative to consensus origin (0-indexed).
-alignment/alignment_squeeze.py	alignment	Python	hmmalign will produce alignments where the terminal unmatched letters are moved outside consensus region. This function moves them into the consensus, next to the other letters where they actually are in the sequence.
-alignment/water.sh	alignment	shell	Call emboss water for all-vs-all entries between two fasta files.
-alignment/water_score.sh	alignment	shell	All-vs-all emboss water alignment scores as a table.
-alignment/water_scores.sh	alignment	shell	All-vs-all emboss water length, identity, gaps and score as a table.
-classify/auc	classify	Python	Calculate AUC. Intended to work as a mlr stats2 function. Table given as stdin or first arg. Writes table to stdout.
-classify/precrecall.py	classify	Python	Plot precision-recall curve and get average precision-recall score.
-classify/rocauc.py	classify	Python	Plot ROC curve and get AUC.
-fasta/fasta.jl	fasta	Julia	Run a Julia fasta tool as a subcommand (IC).
-fasta/fasta_count_code.py	fasta	Python	Count number of occurrences of a code (letter) in each position.
-fasta/fasta_delete_lower.py	fasta	Python	Delete lowercase letters from fasta.
-fasta/fasta_filter_quality.py	fasta	Python	Filter out sequences of poor quality, stemming from bad alignment.
-fasta/fasta_IC.jl	fasta	Julia	Information content of sequences, overall or grouped by sequence ID.
-fasta/fasta_length.py	fasta	Python	Print length of each sequence.
-fasta/fasta_map.py	fasta	Python	Add a field to seq descriptions from a table that maps from a currently present field to the new field.
-fasta/fasta_motif_align.py	fasta	Python	Align sequences to motifs. Ungapped alignment, i.e. the sequences will not be broken into pieces. Each sequence is simply moved along each position of the motif for best match.
-fasta/fasta_pad.py	fasta	Python	Pad something to one or both ends of sequences.
-fasta/fasta_range.py	fasta	Python	Return ranges from each sequence.
-fasta/fasta_replace.py	fasta	Python	Replace codes (characters). Default is random replacement from the alphabet found in the file.
-fasta/fasta_split.py	fasta	Python	Split sequences at specific position(s) or between specific domains.
-fasta/fasta_swalign.py	fasta	Python	Align with Smith-Waterman.
-fasta/fasta_table.py	fasta	Python	Convert fasta to table.
-fasta/fasta_three2one.py	fasta	Python	Convert sequences from 3-letter codes to 1-letter codes.
-fasta/fasta_trim_lower.py	fasta	Python	Trim lowercase letters from sequences. Written originally for 'hmmalign --outformat A2M' output in order to trim what is outside the profileHMM consensus sequence. hmmalign can also do this with argument --trim, however we want to know how much was trimmed (see -0/--origin).
-fasta/fasta_unwrap.py	fasta	Python	Write unwrapped sequences.
-fasta/lengths.sh	fasta	shell	Print length of each line from stdin to stdout
-graph/graph_connected.py	graph	Python	Get groups of connected nodes.
-graph/open-xgmml	graph	shell	Open .xgmml file(s) in Cytoscape.
-graph/open-xgmml.py	graph	Python	Import .xgmml networks into a running Cytoscape.
-graph/xgmml2pdf.py	graph	Python	Make .pdf export(s) from .xgmml file(s) using cytoscape.
-hmmer/hmmer_entropy.py	hmmer	Python	Print entropy for each file. base=2.
-motif/logo.py	motif	Python	Draw sequence logo.
-motif/motif.jl	motif	Julia	Run a Julia motif tool as a subcommand (align, echo).
-motif/motif_align.jl	motif	Julia	Align multiple motifs with restrictions to alignment length. Inspired by tomtom.
-motif/motif_align.py	motif	Python	Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom.
-motif/motif_echo.jl	motif	Julia	Read and write motifs unchanged; a template for new Julia motif subcommands.
-motif/motif_mean.py	motif	Python	Take mean of MEME file.
-motif/motif_meme.py	motif	Python	Convert a motif file to MEME format.
-motif/motif_normalize.py	motif	Python	Scale values in arrays so rows sum to 1.
-motif/motif_offset.py	motif	Python	Shift motifs by some offset by padding zeros upstream. Also pads zeros downstream so motifs match in length.
-motif/motif_PPM2PFM.py	motif	Python	Convert PPM to PFM.
-motif/motif_tomtom.py	motif	Python	Replicate of tomtom. Get optimal offsets for pairwise alignments of motifs and p-values. All vs All. Assumes all motif alphabets are identical. Reverse compliment and incomplete scores not implemented.
-pdbx/pdbx_fasta.py	pdbx	Python	Extract all sequences from a pdb file including start index.
-selex/selex_delete_insertions.py	selex	Python	Delete insertions in the consensus sequence of an alignment (selex from hmmalign).
-selex/selex_table.py	selex	Python	Convert selex to table. Currently without header.
-shell/perdir.sh	shell	shell	perform code from inside multiple dirs.
-shell/splitext.sh	shell	shell	Split a path into root and extension.
-shell/view.py	shell	Python	A program intended to be like the unix command less but used for viewing tables.
-table/merge.R	table	R	Merge two tables. Currently only left outer join.
-table/mlr-uniqs	table	shell	See the unique values in each column of a .tsv file.
-table/pd-cat	table	Python	Concatenate tables, matching columns by name.
-table/table_2D.py	table	Python	Take a table that has multiple fields in each cell and make it into a "2D" table with a single field per cell. If a given row has n fields in one of the cells, then other cells in that row should have 1 or n fields.
-table/table_3D.R	table	R	convert a regular "2D" table into a "3D" table.
-table/table_dense.py	table	Python	Copy non-empty cells into empty cells below in order to fill all empty cells. WARNING: pandas have had issues with reading double quotes inside a field which I could not solve by changing reading params. One solution is tr them away and back after this call.
-table/table_excel.py	table	Python	Convert table file(s) into an excel file.
-table/table_fasta.py	table	Python	Convert a table to fasta.
-table/table_replace.py	table	Python	Replace a substring inside cells. E.g. useful to remove newlines inside cells.
-table/table_row_length.py	table	Python	Show or fix row lengths, which is the number of cells in a row.
-table/table_unjag.sh	table	shell	unjag a single column from a table.
-table/table_unjag2.sh	table	shell	unjag two paired columns from a table.
-table/view_table.py	table	Python	A program intended to be like the unix command less but used for viewing tables.
-text/chars	text	shell	split stdin into each character.
-text/text_grep.py	text	Python	Advanced grep. Match from and to patterns to extract range(s) of lines, and patterns from a file.
-uniprot/acc_to_pdb.sh	uniprot	shell	Get PDB ids from uniprot accessions.
+path	domain	language	purpose	broken
+alignment/alignment_consensus_location.py	alignment	Python	Convert locations relative to unaligned sequences into locations relative to consensus origin (0-indexed).	
+alignment/alignment_squeeze.py	alignment	Python	hmmalign will produce alignments where the terminal unmatched letters are moved outside consensus region. This function moves them into the consensus, next to the other letters where they actually are in the sequence.	
+alignment/water.sh	alignment	shell	Call emboss water for all-vs-all entries between two fasta files.	
+alignment/water_score.sh	alignment	shell	All-vs-all emboss water alignment scores as a table.	
+alignment/water_scores.sh	alignment	shell	All-vs-all emboss water length, identity, gaps and score as a table.	
+classify/auc	classify	Python	Calculate AUC. Intended to work as a mlr stats2 function. Table given as stdin or first arg. Writes table to stdout.	
+classify/precrecall.py	classify	Python	Plot precision-recall curve and get average precision-recall score.	Imports read from rocauc.py, which no longer defines it.
+classify/rocauc.py	classify	Python	Plot ROC curve and get AUC.	
+fasta/fasta.jl	fasta	Julia	Run a Julia fasta tool as a subcommand (IC).	
+fasta/fasta_count_code.py	fasta	Python	Count number of occurrences of a code (letter) in each position.	
+fasta/fasta_delete_lower.py	fasta	Python	Delete lowercase letters from fasta.	
+fasta/fasta_filter_quality.py	fasta	Python	Filter out sequences of poor quality, stemming from bad alignment.	
+fasta/fasta_IC.jl	fasta	Julia	Information content of sequences, overall or grouped by sequence ID.	
+fasta/fasta_length.py	fasta	Python	Print length of each sequence.	
+fasta/fasta_map.py	fasta	Python	Add a field to seq descriptions from a table that maps from a currently present field to the new field.	
+fasta/fasta_motif_align.py	fasta	Python	Align sequences to motifs. Ungapped alignment, i.e. the sequences will not be broken into pieces. Each sequence is simply moved along each position of the motif for best match.	
+fasta/fasta_pad.py	fasta	Python	Pad something to one or both ends of sequences.	
+fasta/fasta_range.py	fasta	Python	Return ranges from each sequence.	
+fasta/fasta_replace.py	fasta	Python	Replace codes (characters). Default is random replacement from the alphabet found in the file.	
+fasta/fasta_split.py	fasta	Python	Split sequences at specific position(s) or between specific domains.	
+fasta/fasta_swalign.py	fasta	Python	Align with Smith-Waterman.	
+fasta/fasta_table.py	fasta	Python	Convert fasta to table.	
+fasta/fasta_three2one.py	fasta	Python	Convert sequences from 3-letter codes to 1-letter codes.	
+fasta/fasta_trim_lower.py	fasta	Python	Trim lowercase letters from sequences. Written originally for 'hmmalign --outformat A2M' output in order to trim what is outside the profileHMM consensus sequence. hmmalign can also do this with argument --trim, however we want to know how much was trimmed (see -0/--origin).	
+fasta/fasta_unwrap.py	fasta	Python	Write unwrapped sequences.	
+fasta/lengths.sh	fasta	shell	Print length of each line from stdin to stdout	
+graph/graph_connected.py	graph	Python	Get groups of connected nodes.	
+graph/open-xgmml	graph	shell	Open .xgmml file(s) in Cytoscape.	
+graph/open-xgmml.py	graph	Python	Import .xgmml networks into a running Cytoscape.	
+graph/xgmml2pdf.py	graph	Python	Make .pdf export(s) from .xgmml file(s) using cytoscape.	
+hmmer/hmmer_entropy.py	hmmer	Python	Print entropy for each file. base=2.	
+motif/logo.py	motif	Python	Draw sequence logo.	
+motif/motif.jl	motif	Julia	Run a Julia motif tool as a subcommand (align, echo).	
+motif/motif_align.jl	motif	Julia	Align multiple motifs with restrictions to alignment length. Inspired by tomtom.	
+motif/motif_align.py	motif	Python	Align multiple motifs (MMA) with restrictions to alignment length etc. Inspired by tomtom.	
+motif/motif_echo.jl	motif	Julia	Read and write motifs unchanged; a template for new Julia motif subcommands.	
+motif/motif_mean.py	motif	Python	Take mean of MEME file.	
+motif/motif_meme.py	motif	Python	Convert a motif file to MEME format.	
+motif/motif_normalize.py	motif	Python	Scale values in arrays so rows sum to 1.	
+motif/motif_offset.py	motif	Python	Shift motifs by some offset by padding zeros upstream. Also pads zeros downstream so motifs match in length.	
+motif/motif_PPM2PFM.py	motif	Python	Convert PPM to PFM.	
+motif/motif_tomtom.py	motif	Python	Replicate of tomtom. Get optimal offsets for pairwise alignments of motifs and p-values. All vs All. Assumes all motif alphabets are identical. Reverse compliment and incomplete scores not implemented.	
+pdbx/pdbx_fasta.py	pdbx	Python	Extract all sequences from a pdb file including start index.	
+selex/selex_delete_insertions.py	selex	Python	Delete insertions in the consensus sequence of an alignment (selex from hmmalign).	
+selex/selex_table.py	selex	Python	Convert selex to table. Currently without header.	
+shell/perdir.sh	shell	shell	perform code from inside multiple dirs.	
+shell/splitext.sh	shell	shell	Split a path into root and extension.	
+shell/view.py	shell	Python	A program intended to be like the unix command less but used for viewing tables.	
+table/merge.R	table	R	Merge two tables. Currently only left outer join.	
+table/mlr-uniqs	table	shell	See the unique values in each column of a .tsv file.	
+table/pd-cat	table	Python	Concatenate tables, matching columns by name.	
+table/table_2D.py	table	Python	Take a table that has multiple fields in each cell and make it into a "2D" table with a single field per cell. If a given row has n fields in one of the cells, then other cells in that row should have 1 or n fields.	
+table/table_3D.R	table	R	convert a regular "2D" table into a "3D" table.	
+table/table_dense.py	table	Python	Copy non-empty cells into empty cells below in order to fill all empty cells. WARNING: pandas have had issues with reading double quotes inside a field which I could not solve by changing reading params. One solution is tr them away and back after this call.	
+table/table_excel.py	table	Python	Convert table file(s) into an excel file.	
+table/table_fasta.py	table	Python	Convert a table to fasta.	
+table/table_replace.py	table	Python	Replace a substring inside cells. E.g. useful to remove newlines inside cells.	
+table/table_row_length.py	table	Python	Show or fix row lengths, which is the number of cells in a row.	
+table/table_unjag.sh	table	shell	unjag a single column from a table.	
+table/table_unjag2.sh	table	shell	unjag two paired columns from a table.	
+table/view_table.py	table	Python	A program intended to be like the unix command less but used for viewing tables.	
+text/chars	text	shell	split stdin into each character.	
+text/text_grep.py	text	Python	Advanced grep. Match from and to patterns to extract range(s) of lines, and patterns from a file.	
+uniprot/acc_to_pdb.sh	uniprot	shell	Get PDB ids from uniprot accessions.	

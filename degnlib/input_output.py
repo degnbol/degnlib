@@ -56,7 +56,7 @@ def input_number(prompt):
     while True:
         try:
             return st.parse_number(input(prompt))
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             pass
 
 

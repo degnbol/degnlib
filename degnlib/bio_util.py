@@ -157,26 +157,13 @@ def get_record_id(record, ID=None):
         return record.id
 
 
-def ungap(seq, gap="-"):
-    """
-    Get an ungapped copy of a sequence by removing gap characters and converting to uppercase
-    :param seq: SeqRecord
-    :param gap: str. each character is removed from seq
-    :return: ungapped uppercase copy of seq
-    """
-    seq = seq.upper()
-    for g in gap:
-        seq.seq = seq.seq.ungap(g)
-    return seq
-
-
 def insertion_index(consensus):
     """
     Get index of insertions
     :param consensus: str, Seq or SeqRecord. Contains only 'x' and '.' for consensus and rest
     :return: index of '.' inside consensus
     """
-    consensus = np.char.asarray(list(consensus))
+    consensus = np.array(list(consensus), dtype="U1")
     # make index for what is consensus
     idx = consensus == "x"
     assert all(consensus[~idx] == "."), "Consensus sequence not recognized"

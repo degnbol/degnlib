@@ -18,7 +18,7 @@ def exists(path):
     """
     try:
         return Path(path).exists()
-    except (OSError, TypeError):
+    except OSError, TypeError:
         return False
 
 
@@ -31,7 +31,7 @@ def isfile(path):
     """
     try:
         return Path(path).is_file()
-    except (OSError, TypeError):
+    except OSError, TypeError:
         return False
 
 

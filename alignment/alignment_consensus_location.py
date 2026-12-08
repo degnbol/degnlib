@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -85,7 +86,7 @@ def aligned_location(location, records, origins, gap="-"):
     :return: location in aligned sequence, SeqRecord it aligned to
     """
     for i in np.argsort(origins):
-        seq = np.char.array(list(records[i]))
+        seq = np.array(list(records[i]), dtype="U1")
         is_gap = np.zeros(len(seq), dtype=bool)
         for g in gap:
             is_gap = is_gap | (seq == g)
@@ -111,7 +112,7 @@ def main(args) -> None:
 
     ## read sequences
     records = list(bio.yield_parsed_records(SeqIO.parse(args.sequences, "fasta")))
-    consensus = np.char.asarray(list(records[0]))
+    consensus = np.array(list(records[0]), dtype="U1")
     assert all((consensus == ".") | (consensus == "x")), (
         "Unrecognized consensus sequence format."
     )
@@ -122,17 +123,17 @@ def main(args) -> None:
 
     # manually setting args.key takes priority over what is found in the file.
     if args.annotation is not None:
-        rec_keys = np.char.asarray(
-            [bio.get_annotation(r, args.annotation) for r in records]
+        rec_keys = np.array(
+            [bio.get_annotation(r, args.annotation) for r in records], dtype=str
         )
     else:
         try:
-            rec_keys = np.char.asarray(
-                [bio.get_annotation(r, key_col) for r in records]
+            rec_keys = np.array(
+                [bio.get_annotation(r, key_col) for r in records], dtype=str
             )
         # fall back to record id
         except KeyError:
-            rec_keys = np.char.asarray([r.id for r in records])
+            rec_keys = np.array([r.id for r in records], dtype=str)
 
     align_locs = np.repeat(np.nan, len(table))
     table["description"] = ""

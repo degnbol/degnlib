@@ -2,19 +2,19 @@
 name = "degnlib"
 version = "0.1.0"
 description = "Shared helpers for the degnlib command-line tools."
-requires-python = ">=3.10"
+requires-python = ">=3.15"
 license = "GPL-3.0-only"
 dependencies = [
-    "biopython",
-    "numpy",
-    "pandas",
-    "psutil",
-    "scikit-learn",
-    "scipy",
+    "biopython>=1.88",
+    "numpy>=2.4",
+    "pandas>=3.1",
+    "psutil>=7.2",
+    "scikit-learn>=1.9",
+    "scipy>=1.17",
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["openpyxl", "pytest"]
 
 [build-system]
 requires = ["hatchling"]

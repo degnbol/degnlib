@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -109,10 +110,8 @@ def main(args) -> None:
 
     with as_handle(args.outfile, "w") as outfile:
         for record in records:
-            record.seq = randomize(
-                record.seq, args.alphabet, args.frequencies, args.replace
-            )
-            bio.write(record.seq, record.description, outfile)
+            seq = randomize(record.seq, args.alphabet, args.frequencies, args.replace)
+            bio.write(seq, record.description, outfile)
 
 
 if __name__ == "__main__":

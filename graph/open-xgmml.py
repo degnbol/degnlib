@@ -1,8 +1,9 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
-#     "py4cytoscape",
-#     "requests",
+#     "py4cytoscape>=1.13",
+#     "requests>=2.34",
 # ]
 # ///
 # An attempt at extending the open command for the xgmml format.
@@ -22,7 +23,7 @@ from py4cytoscape.exceptions import CyError
 for attempt in range(50):
     try:
         p4c.cytoscape_ping()
-    except (CyError, requests.exceptions.RequestException):
+    except CyError, requests.exceptions.RequestException:
         time.sleep(5)
     else:
         break

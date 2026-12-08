@@ -1,9 +1,10 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
-#     "swalign",
+#     "swalign>=0.3",
 # ]
 # [tool.uv.sources]
 # degnlib = { path = "..", editable = true }

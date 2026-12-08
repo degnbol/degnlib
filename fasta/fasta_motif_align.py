@@ -1,5 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
+# requires-python = ">=3.15"
 # dependencies = [
 #     "degnlib",
 #     "biopython",
@@ -153,9 +154,9 @@ def align(record, PWM, alphabet=None):
             best_PWMS = PWMS
             best_offset = offset
 
-    record.seq = np.repeat("-", motif_len)
-    record.seq[best_offset : best_offset + seq_len] = sequence
-    record.seq = Seq("".join(record.seq))
+    gapped = np.repeat("-", motif_len)
+    gapped[best_offset : best_offset + seq_len] = sequence
+    record.seq = Seq("".join(gapped))
 
     return record, best_PWMS
 

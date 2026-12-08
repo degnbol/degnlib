@@ -5,3 +5,9 @@ DelimitedFiles = "8bb1440f-4735-579b-a4ab-409b98df4dab"
 
 [sources]
 DegnLib = {path = "../DegnLib.jl"}
+
+[compat]
+ArgParse = "1.2.0"
+DegnLib = "0.1.0"
+DelimitedFiles = "1.9.1"
+julia = "1.13"
